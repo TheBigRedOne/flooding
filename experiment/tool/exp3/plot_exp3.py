@@ -88,9 +88,17 @@ def assert_formal_campaign(analysis_root: Path) -> None:
         raise PlotDataError("population comparison is not the fifteen formal runs")
 
 
-def _save(figure: plt.Figure, path: Path, *, bottom: Optional[float] = None, top: Optional[float] = None) -> None:
+def _save(
+    figure: plt.Figure,
+    path: Path,
+    *,
+    bottom: Optional[float] = None,
+    top: Optional[float] = None,
+    tight: bool = True,
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    figure.tight_layout()
+    if tight:
+        figure.tight_layout()
     adjust = {}
     if bottom is not None:
         adjust["bottom"] = bottom
@@ -168,6 +176,72 @@ def _style_populations(ax: plt.Axes, ylabel: str, title: str) -> None:
     ax.legend(frameon=False, fontsize=8)
 
 
+_CONSUMER_LABEL = {
+    "consumer1": "C1",
+    "consumer2": "C2",
+    "consumer3": "C3",
+    "consumer4": "C4",
+}
+_POPULATION_LABEL = {"p1": "P=1", "p2": "P=2", "p4": "P=4"}
+
+
+def _compact_run_legend(figure: plt.Figure, axis: plt.Axes) -> None:
+    handles, labels = axis.get_legend_handles_labels()
+    if not handles:
+        return
+    figure.legend(
+        handles, labels,
+        loc="upper center", bbox_to_anchor=(0.64, 0.145),
+        ncol=5, fontsize=6, frameon=False,
+        handletextpad=0.2, columnspacing=0.5, borderaxespad=0.0,
+    )
+
+
+def draw_clf_by_population(events: Sequence[Mapping[str, str]], figure_dir: Path) -> Path:
+    """Per-consumer CLF for P=1, P=2 and P=4. Fliers stay visible."""
+    figure, axes = plt.subplots(1, 3, figsize=(7.2, 3.3), sharey=True)
+    for axis, population in zip(axes, POPULATIONS):
+        subset = [row for row in events if row["population"] == population]
+        consumers = [name for name in CONSUMERS if any(row["consumer"] == name for row in subset)]
+        values = [
+            [float(row["content_loss_fraction"]) for row in subset if row["consumer"] == name]
+            for name in consumers
+        ]
+        axis.boxplot(values, showfliers=True)
+        axis.set_xticks(range(1, len(consumers) + 1))
+        axis.set_xticklabels([_CONSUMER_LABEL[name] for name in consumers], fontsize=8)
+        axis.set_title(_POPULATION_LABEL[population], fontsize=9, pad=3)
+        axis.tick_params(labelsize=8)
+        axis.grid(True, axis="y", linestyle="--", alpha=0.6)
+        axis.set_axisbelow(True)
+    axes[0].set_ylabel("CLF (fraction per hand-off)", fontsize=8)
+    path = figure_dir / "clf_by_population.pdf"
+    _save(figure, path, tight=False, bottom=0.14, top=0.90)
+    return path
+
+
+def _draw_run_population(comparison: Sequence[Mapping[str, str]], value_key: str, ylabel: str, figure_dir: Path, filename: str) -> Path:
+    """One box per producer population. Every run-level row remains visible."""
+    figure, axis = plt.subplots(figsize=(3.55, 2.70))
+    _box_with_runs(axis, comparison, value_key, _population_position, label_runs=True)
+    axis.set_xticks(range(len(POPULATIONS)))
+    axis.set_xticklabels(("P=1", "P=2", "P=4"), fontsize=8)
+    axis.set_ylabel(ylabel, fontsize=8)
+    axis.tick_params(labelsize=8)
+    axis.grid(True, axis="y", linestyle="--", alpha=0.6)
+    axis.set_axisbelow(True)
+    observed = [float(row[value_key]) for row in comparison]
+    highest = max(observed)
+    lowest = min(observed)
+    floor = 0.0 if lowest >= 0.0 else lowest * 1.12
+    axis.set_ylim(floor, highest * 1.18)
+    _compact_run_legend(figure, axis)
+    figure.subplots_adjust(left=0.28, right=0.98, bottom=0.30, top=0.98)
+    path = figure_dir / filename
+    _save(figure, path, tight=False)
+    return path
+
+
 def draw_formal(analysis_root: Path, figure_dir: Path) -> List[Path]:
     """Draw formal comparisons from a complete campaign. Incomplete input produces no PDF."""
     assert_formal_campaign(analysis_root)
@@ -190,22 +264,7 @@ def draw_formal(analysis_root: Path, figure_dir: Path) -> List[Path]:
     _save(figure, path)
     written.append(path)
 
-    figure, axes = plt.subplots(1, 3, figsize=(10.5, 4.2), sharey=True)
-    for axis, population in zip(axes, POPULATIONS):
-        subset = [row for row in events if row["population"] == population]
-        consumers = [name for name in CONSUMERS if any(row["consumer"] == name for row in subset)]
-        values = [
-            [float(row["content_loss_fraction"]) for row in subset if row["consumer"] == name]
-            for name in consumers
-        ]
-        axis.boxplot(values, showfliers=True)
-        axis.set_xticks(range(1, len(consumers) + 1))
-        axis.set_xticklabels(consumers)
-        axis.set_title(population)
-        axis.tick_params(axis="x", labelrotation=30)
-    axes[0].set_ylabel("CLF (fraction per handoff)")
-    path = figure_dir / "clf_by_population.pdf"
-    _save(figure, path)
+    path = draw_clf_by_population(events, figure_dir)
     written.append(path)
 
     prefix_rows = _read(analysis_root / "campaign" / "prefix_rfv.csv")
@@ -220,26 +279,13 @@ def draw_formal(analysis_root: Path, figure_dir: Path) -> List[Path]:
     _save(figure, path)
     written.append(path)
 
-    figure, axis = plt.subplots(figsize=(7.2, 4.4))
-    _box_with_runs(axis, comparison, "network_rfv_bytes", _population_position)
-    _style_populations(
-        axis,
-        "Network-wide RFV (bytes per run)",
-        "",
+    path = _draw_run_population(
+        comparison, "network_rfv_bytes", "Bytes per run", figure_dir, "network_rfv_by_population.pdf",
     )
-    path = figure_dir / "network_rfv_by_population.pdf"
-    _save(figure, path)
     written.append(path)
-
-    figure, axis = plt.subplots(figsize=(7.2, 4.4))
-    _box_with_runs(axis, comparison, "nlsr_control_rate_bytes_per_s", _population_position)
-    _style_populations(
-        axis,
-        "NLSR control rate (bytes/s)",
-        "",
+    path = _draw_run_population(
+        comparison, "nlsr_control_rate_bytes_per_s", "Bytes/s", figure_dir, "nlsr_control_rate_by_population.pdf",
     )
-    path = figure_dir / "nlsr_control_rate_by_population.pdf"
-    _save(figure, path)
     written.append(path)
 
     notes = [
@@ -488,7 +534,7 @@ def draw_srt_by_producer(handoffs: Sequence[Mapping[str, str]], figure_dir: Path
         observed.append(value)
     lower, upper = conditional_srt_limits(observed)
     figure, axes = plt.subplots(
-        1, 3, figsize=(7.2, 4.15), sharey=True,
+        1, 3, figsize=(7.2, 3.60), sharey=True,
         gridspec_kw={"width_ratios": (1.2, 1.8, 3.0)},
     )
     legend_axis = None
@@ -507,20 +553,21 @@ def draw_srt_by_producer(handoffs: Sequence[Mapping[str, str]], figure_dir: Path
         )
         legend_axis = legend_axis or axis
         axis.set_xticks(range(len(producers)))
-        axis.set_xticklabels([_producer_label(name) for name in producers], fontsize=8)
-        axis.set_title({"p1": "P=1", "p2": "P=2", "p4": "P=4"}[population], pad=4)
+        axis.set_xticklabels([_producer_label(name) for name in producers], fontsize=7)
+        axis.set_title({"p1": "P=1", "p2": "P=2", "p4": "P=4"}[population], fontsize=9, pad=2)
         axis.set_ylim(lower, upper)
-    axes[0].set_ylabel("SRT (ms), conditional on recovery")
+    axes[0].set_ylabel("SRT (ms)", fontsize=8)
     if censored:
-        figure.suptitle(f"SRT by producer ({censored} right-censored)", y=0.98)
+        figure.suptitle(f"{censored} right-censored", fontsize=8, y=0.98)
     if legend_axis is not None and legend_axis.get_legend_handles_labels()[0]:
         handles, labels = legend_axis.get_legend_handles_labels()
         figure.legend(
             handles, labels, loc="lower center", ncol=5, frameon=False,
-            bbox_to_anchor=(0.5, 0.88), fontsize=8,
+            bbox_to_anchor=(0.5, 0.93), fontsize=7,
+            handletextpad=0.3, columnspacing=0.8,
         )
     path = figure_dir / "srt_by_producer.pdf"
-    _save(figure, path, bottom=0.18, top=0.76)
+    _save(figure, path, tight=False, bottom=0.16, top=0.86)
     return path
 
 
@@ -538,13 +585,13 @@ def draw_prefix_rfv_by_population(handoffs: Sequence[Mapping[str, str]], figure_
         counts[row["population"]] += 1
     if len(handoffs) != 280 or counts != expected:
         raise PlotDataError(f"prefix RFV figure requires 280 hand-offs {expected}; got {len(handoffs)} {counts}")
-    figure, axes = plt.subplots(2, 1, figsize=(6.2, 6.4), sharex=True)
+    figure, axes = plt.subplots(1, 2, figsize=(7.2, 3.3))
     panels = (
-        (axes[0], "prefix_rfv_bytes", "Prefix RFV (bytes per handoff)"),
-        (axes[1], "prefix_rfv_packets", "Sender-egress transmissions per handoff"),
+        (axes[0], "prefix_rfv_bytes", "Prefix RFV\n(bytes per hand-off)", "(a)"),
+        (axes[1], "prefix_rfv_packets", "Sender-egress transmissions\nper hand-off", "(b)"),
     )
     labelled: set[str] = set()
-    for axis, value_key, ylabel in panels:
+    for axis, value_key, ylabel, panel in panels:
         series: List[List[float]] = []
         for population in POPULATIONS:
             values: List[float] = []
@@ -585,24 +632,28 @@ def draw_prefix_rfv_by_population(handoffs: Sequence[Mapping[str, str]], figure_
                     markerfacecolor="black",
                     markeredgecolor="white",
                     markeredgewidth=0.6,
-                    markersize=6.5,
+                    markersize=5.5,
                     linestyle="None",
                     zorder=6,
                     label=label,
                 )
-        axis.set_ylabel(ylabel)
+        axis.set_ylabel(ylabel, fontsize=8)
+        axis.set_title(panel, loc="left", fontsize=9, pad=2)
+        axis.tick_params(labelsize=8)
         axis.grid(True, axis="y", linestyle="--", alpha=0.6)
         axis.set_axisbelow(True)
-    axes[1].set_xticks(list(range(len(POPULATIONS))))
-    axes[1].set_xticklabels(("P=1", "P=2", "P=4"))
+        axis.set_xticks(list(range(len(POPULATIONS))))
+        axis.set_xticklabels(("P=1", "P=2", "P=4"))
     handles, labels = axes[0].get_legend_handles_labels()
     if handles:
         figure.legend(
-            handles, labels, title="Run median", loc="upper center", ncol=5,
-            frameon=False, fontsize=8, title_fontsize=8, bbox_to_anchor=(0.5, 0.98),
+            handles, labels, loc="upper center", ncol=5,
+            frameon=False, fontsize=7, bbox_to_anchor=(0.55, 0.98),
+            handletextpad=0.3, columnspacing=0.8,
         )
     path = figure_dir / "prefix_rfv_by_population.pdf"
-    _save(figure, path, bottom=0.08, top=0.90)
+    figure.subplots_adjust(left=0.09, right=0.98, bottom=0.14, top=0.82, wspace=0.72)
+    _save(figure, path, tight=False)
     return path
 
 

@@ -449,21 +449,19 @@ Figure~\ref{fig:ext_consumers} shows network-wide Recovery Flooding Volume per h
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.95\textwidth]{results/extended/exp2/comparison/rfv_shared_vs_distinct.pdf}
-    \caption{Network-wide Recovery Flooding Volume per hand-off}
-    \label{fig:ext_consumers}
+    \subfloat[Recovery flooding volume.\label{fig:ext_consumers}]{%
+        \includegraphics[width=0.48\textwidth]{results/extended/exp2/comparison/rfv_shared_vs_distinct.pdf}%
+    }
+    \hfill
+    \subfloat[Service recovery time.\label{fig:ext_consumers_srt}]{%
+        \includegraphics[width=0.48\textwidth]{results/extended/exp2/comparison/srt_shared_vs_distinct.pdf}%
+    }
+    \caption{Network-wide recovery flooding volume per hand-off and network-level service recovery time.}
 \end{figure*}
 
 For multiple consumers, network-level Service Recovery Time ends when the producer receives the earliest qualifying post-handoff normal-content Interest from any active consumer. Figure~\ref{fig:ext_consumers_srt} shows median SRT of approximately 58~ms for \(N=1\). The medians are approximately 57 and 54~ms for \(N=2\) Shared and Distinct, and 53 and 50~ms for \(N=4\) Shared and Distinct. Recovery is observed in all 40 hand-offs per configuration.
 
 At a fixed consumer population, the Shared and Distinct medians remain close. These network-level values represent the earliest restored request path among the active consumers. Separate Distinct per-stream diagnostics record recovery in all 240 stream events, with per-stream median SRT ranging from approximately 58 to 66~ms.
-
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=0.95\textwidth]{results/extended/exp2/comparison/srt_shared_vs_distinct.pdf}
-    \caption{Network-level service recovery time across consumer configurations}
-    \label{fig:ext_consumers_srt}
-\end{figure*}
 
 Figure~\ref{fig:ext_consumers_clf} shows per-consumer CLF, including the full observed range and a magnified view of the lower values. All per-consumer medians remain below 0.002, although some hand-offs exhibit substantially higher content loss. The measurements cover the complete mobility-event interval and reflect both content delivery and application request scheduling.
 
@@ -504,8 +502,8 @@ Figure~\ref{fig:ext_producers_overhead} reports network-wide recovery flooding a
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.95\textwidth]{results/extended/exp3/analysis/figures/prefix_rfv_by_population.pdf}
-    \caption{Per-handoff prefix recovery flooding across producer populations}
+    \includegraphics[width=0.95\textwidth]{results/extended/exp3/paper-figures/prefix_rfv_by_population.pdf}
+    \caption{Per-handoff prefix recovery flooding. (a)~Prefix recovery volume. (b)~Sender-egress recovery transmissions.}
     \label{fig:ext_producers_rfv}
 \end{figure*}
 

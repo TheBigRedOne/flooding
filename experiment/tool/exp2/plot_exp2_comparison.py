@@ -287,7 +287,7 @@ def _run_markers(ax: plt.Axes, rows_by_config: Sequence[Sequence[Mapping[str, st
                 markerfacecolor="black",
                 markeredgecolor="white",
                 markeredgewidth=0.6,
-                markersize=6.5,
+                markersize=5,
                 linestyle="None",
                 zorder=6,
                 clip_on=True,
@@ -297,10 +297,15 @@ def _run_markers(ax: plt.Axes, rows_by_config: Sequence[Sequence[Mapping[str, st
 
 def _legend(fig: plt.Figure) -> None:
     handles = [
-        Line2D([0], [0], marker=marker, color="black", linestyle="None", markersize=5, label=run_id)
+        Line2D([0], [0], marker=marker, color="black", linestyle="None", markersize=4.5, label=run_id)
         for run_id, marker in zip(RUNS, RUN_MARKERS)
     ]
-    fig.legend(handles, list(RUNS), title="Run median", fontsize=7, title_fontsize=7, loc="center right", frameon=False)
+    fig.legend(
+        handles, list(RUNS),
+        loc="upper center", bbox_to_anchor=(0.62, 0.145),
+        ncol=5, fontsize=6, frameon=False,
+        handletextpad=0.2, columnspacing=0.5, borderaxespad=0.0,
+    )
 
 
 def _metric_figure(
@@ -312,7 +317,7 @@ def _metric_figure(
     recovered_only: bool,
     ylabel: str,
 ) -> plt.Figure:
-    fig, ax = plt.subplots(figsize=(7.2, 2.85))
+    fig, ax = plt.subplots(figsize=(3.55, 2.70))
     _boxes(ax, series, list(range(len(series))))
     _run_markers(ax, rows_by_config, field, recovered_only)
     for position, boundaries in enumerate(censored):
@@ -322,18 +327,18 @@ def _metric_figure(
             [position] * len(boundaries), boundaries,
             marker="x", c="0.35", s=18, zorder=5, label=None,
         )
-    labels = [label for label, _configuration, _source, _pattern in CONFIGS]
+    labels = [label.replace(" ", "\n") for label, _configuration, _source, _pattern in CONFIGS]
     ax.set_xticks(list(range(len(labels))))
-    ax.set_xticklabels(labels, fontsize=8)
+    ax.set_xticklabels(labels, fontsize=7)
     ax.set_xlim(-0.6, len(labels) - 0.4)
-    ax.set_ylabel(ylabel, fontsize=9)
+    ax.set_ylabel(ylabel, fontsize=8)
     highest = max(max(values) for values in series if values)
     if any(censored):
         highest = max(highest, max(max(values) for values in censored if values))
-    ax.set_ylim(0.0, highest * 1.12)
+    ax.set_ylim(0.0, highest * 1.18)
     _style(ax)
     _legend(fig)
-    fig.subplots_adjust(left=0.17, right=0.84, bottom=0.18, top=0.97)
+    fig.subplots_adjust(left=0.24, right=0.98, bottom=0.34, top=0.98)
     if path:
         parent = os.path.dirname(path)
         if parent:
@@ -388,7 +393,7 @@ def _clf_figure(path: str, labels: Sequence[str], series: Sequence[Sequence[floa
             positions.append(cursor)
             cursor += 1.0
         cursor += CLUSTER_GAP
-    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.15), sharex=True)
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.90), sharex=True)
     _boxes(axes[0], series, positions)
     axes[0].set_ylim(*full)
     rng_positions = []
@@ -408,11 +413,11 @@ def _clf_figure(path: str, labels: Sequence[str], series: Sequence[Sequence[floa
         _style(ax)
         for center, label in centers:
             ax.text(
-                center, -0.16, label.replace(" ", "\n"),
+                center, -0.13, label.replace(" ", "\n"),
                 transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=7, clip_on=False,
             )
-    axes[0].set_ylabel("Content loss fraction", fontsize=9)
-    fig.subplots_adjust(left=0.09, right=0.98, bottom=0.22, top=0.91, wspace=0.24)
+    axes[0].set_ylabel("Content loss fraction", fontsize=8)
+    fig.subplots_adjust(left=0.08, right=0.99, bottom=0.18, top=0.90, wspace=0.22)
     if path:
         parent = os.path.dirname(path)
         if parent:
@@ -642,7 +647,7 @@ def write_outputs(directory: Path, tables: Mapping[str, object]) -> None:
         grouped,
         "recovery_flood_bytes",
         False,
-        "Network-wide recovery flooding volume\n(bytes per handoff)",
+        "Bytes per hand-off",
     )
     _metric_figure(
         str(directory / "srt_shared_vs_distinct.pdf"),
@@ -651,7 +656,7 @@ def write_outputs(directory: Path, tables: Mapping[str, object]) -> None:
         grouped,
         "service_recovery_time_ms",
         True,
-        "Service recovery time (ms)",
+        "SRT (ms)",
     )
     if not isinstance(tables["shared_consumer"], list) or not isinstance(tables["distinct_consumer"], list):
         raise ComparisonDataError("consumer tables must be row lists")
