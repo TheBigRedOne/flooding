@@ -178,9 +178,20 @@ def draw_boxes(
         else:
             ax.set_ylim(bottom=0)
     ax.grid(True, axis="y", linestyle="--", alpha=0.6)
-    if censor_labeled:
+    if column_pair and drawn["medians"] and drawn["means"]:
+        from matplotlib.lines import Line2D
+        median_colour = drawn["medians"][0].get_color()
+        handles = [
+            Line2D([0], [0], color=median_colour, linewidth=1.5, label="Median"),
+            Line2D([0], [0], marker="D", color="black", linestyle="None", markersize=4.5, label="Mean"),
+        ]
+        ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2, frameon=False, fontsize=8)
+        fig.subplots_adjust(left=0.16, right=0.98, bottom=0.28, top=0.97)
+    elif censor_labeled:
         ax.legend(loc="best")
-    fig.tight_layout()
+        fig.tight_layout()
+    else:
+        fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
     for index, (label, values) in enumerate(zip(labels, data)):

@@ -64,7 +64,7 @@
 
 \begin{abstract}
 
-Producer mobility in Named Data Networking (NDN) can interrupt content delivery while routing information is updated, particularly affecting delay-sensitive applications. We present OptoFlood, a solution that combines rapid service recovery with accelerated routing convergence. Mobility-marked Data packets establish temporary forwarding paths before routing updates complete, while service-prioritised and event-driven mechanisms accelerate routing convergence. In emulation experiments using Mini-NDN, OptoFlood reduces median Service Recovery Time from approximately 52~s to 58~ms. Median routing convergence time decreases from approximately 51~s to 255~ms along service paths and to 1.46~s network-wide. These improvements are achieved with a median recovery flooding volume of a few kilobytes per hand-off. Further experiments show that OptoFlood remains effective with different routing-control settings and multiple consumers or producers.
+Producer mobility in Named Data Networking (NDN) can interrupt content delivery while routing information is updated, particularly affecting delay-sensitive applications. We present OptoFlood, a solution that combines rapid service recovery with accelerated routing convergence. Mobility-marked Data packets establish temporary forwarding paths before routing updates complete, while service-prioritised and event-driven mechanisms accelerate routing convergence. In emulation experiments using Mini-NDN, OptoFlood reduces median Service Recovery Time from approximately 52~s under native NDN routing to 58~ms. Median routing convergence time decreases from approximately 51~s to 255~ms along service paths and to 1.46~s network-wide. These improvements are achieved with a median recovery flooding volume of a few kilobytes per hand-off. Further experiments show that OptoFlood remains effective with different routing-control settings and multiple consumers or producers.
 
 \end{abstract}
 
@@ -86,13 +86,12 @@ Named Data Networking (NDN) is an alternative network architecture that organise
 NDN can accommodate producer movement through routing updates, but service recovery depends on how quickly those updates converge. After a producer changes its attachment point, newly issued Interest packets may continue to follow stale forwarding state towards the previous attachment until routing information is updated. Data packets sent after a producer changes its attachment point, but in response to Interest packets received prior to the change, may not be forwarded because they do not reach a forwarder with reverse-path forwarding state established by the pending Interest packets. These forwarding failures can interrupt packet delivery and leave Interest packets unsatisfied. Under native NDN routing, service disruption after a hand-off can extend to tens of seconds, as shown in Section~\ref{sec:problem:mobility}.
 
 % Paragraph 3: Contributions.
-In this paper, we introduce OptoFlood to restore packet delivery after producer movement and to accelerate convergence of the Named-Data Link State Routing (NLSR) protocol \cite{hoque:2013:nlsr}. This comprises three complementary mechanisms: \emph{Immediate Service Recovery}, which restores packet delivery and provides temporary forwarding during routing convergence (Section~\ref{sec:design:isr}); \emph{Service-Prioritised Routing Convergence}, which uses observations from recovery traffic to accelerate routing convergence in relevant parts of the network (Section~\ref{sec:design:sprc}); and \emph{Event-Driven Routing Convergence}, which reduces avoidable waiting in NLSR after mobility-related topology changes (Section~\ref{sec:design:edrc}).
+In this paper, we introduce OptoFlood to restore packet delivery after producer movement and to accelerate convergence of the Named-Data Link State Routing (NLSR) protocol \cite{hoque:2013:nlsr}. This comprises three complementary mechanisms: \emph{Immediate Service Recovery}, which restores packet delivery and provides temporary forwarding during routing convergence (Section~\ref{sec:design:isr}); \emph{Service-Prioritised Routing Convergence} (SPRC), which uses observations from recovery traffic to accelerate routing convergence in relevant parts of the network (Section~\ref{sec:design:sprc}); and \emph{Event-Driven Routing Convergence} (EDRC), which reduces avoidable waiting in NLSR after mobility-related topology changes (Section~\ref{sec:design:edrc}).
 
 % Paragraph 4: Comparison to related work.
-Previous work on NDN producer mobility primarily restores producer reachability by establishing mobility-specific forwarding state. KITE \cite{zhang:2018:kite} creates rendezvous-based hop-by-hop traces and retransmits pending Interest packets when new forwarding information becomes available, while MAP-Me \cite{auge:2018:map-me} propagates hop-by-hop forwarding updates and uses local discovery to redirect Interest packets towards the producer's new attachment. OptoFlood takes a different approach to immediate recovery: Data packets sent in response to Interest packets received before movement are used to restore the outstanding exchange and to establish temporary producer-facing forwarding for subsequent Interest packets. OptoFlood then uses information obtained during recovery to prioritise NLSR routing convergence, while separate event-driven mechanisms reduce avoidable waiting in NLSR operations.
+Previous work on NDN producer mobility primarily restores producer reachability by establishing mobility-specific forwarding state. KITE \cite{zhang:2018:kite} creates rendezvous-based hop-by-hop traces and retransmits pending Interest packets when new forwarding information becomes available, while MAP-Me \cite{auge:2018:map-me} propagates hop-by-hop forwarding updates and uses local discovery to redirect Interest packets towards the producer's new attachment. OptoFlood takes a different approach to immediate recovery: Data packets sent in response to Interest packets received before movement are used to restore the outstanding exchange and to establish temporary producer-facing forwarding for subsequent Interest packets. OptoFlood then uses information obtained during recovery to prioritise NLSR routing convergence, while separate event-driven mechanisms reduce avoidable waiting in NLSR operations. \todo{Update this paragraph after the KITE and MAP-Me reproduction experiments are complete.}
 
-\todo{Update this paragraph after the KITE and MAP-Me reproduction experiments are complete.}
-Our evaluation shows that OptoFlood reduces service recovery time after producer hand-off from tens of seconds under native NDN routing to around one hundred milliseconds. KITE and MAP-Me also provide rapid producer-mobility recovery through mobility-specific forwarding mechanisms. We evaluate OptoFlood against these approaches using service recovery, delivery reliability, and recovery overhead under the same mobility workload. OptoFlood additionally accelerates NLSR convergence after the same mobility event.
+Under the default NLSR configuration (G0), native NDN routing has a median Service Recovery Time of approximately 52~s and a median Content Loss Fraction of approximately 0.40. Median FIB convergence is approximately 51~s both on the service path and across the wider routing domain. With OptoFlood, the median Service Recovery Time is 58~ms and the median Content Loss Fraction is 0.00057. Median service-path FIB convergence is 255~ms, and median network-wide FIB convergence is 1.46~s. Immediate service recovery therefore restores the request path while ordinary routing convergence continues, and content delivery over the mobility event is largely retained. The associated median Recovery Flooding Volume is approximately 4.7~kB per hand-off. The NLSR control rate is approximately 1.13~kB/s, compared with 1.20~kB/s under G0.
 
 % Paragraph 5: Roadmap.
 We structure the remainder of this paper as follows. Section II describes NDN forwarding and routing and characterises the producer-mobility problem, including baseline routing-convergence behaviour. Section III presents the OptoFlood design and its three complementary mechanisms for service recovery and routing convergence. Section IV describes the experimental methodology and evaluation of OptoFlood. Section V discusses related work. Finally, Section VI concludes the paper.
@@ -285,7 +284,7 @@ We evaluate OptoFlood on the producer-mobility workload introduced in Section~\r
 
 The experiments are run in Mini-NDN 0.7.0 \cite{lantz:2010:mininet}. We consider producer micro-mobility within a single access domain for a continuously generated, delay-sensitive live-media stream. The producer continues to serve the stream while changing its attachment point, stressing the interval between physical movement and routing convergence.
 
-The evaluation uses the three-layer access-network topology shown in Figure~\ref{exp_topo}. It has one core node, two aggregation nodes, and six access nodes. The consumer remains attached to acc1. The producer is initially attached to the neighbouring access node acc2 and then moves from one access node to the next. The links are configured as follows:
+The evaluation uses the three-layer access-network topology shown in Figure~\ref{exp_topo}. \todo{Consider an additional topology diagram for the extended evaluation, particularly the multiple-consumer and multiple-producer configurations. Artwork to be provided by the author.} It has one core node, two aggregation nodes, and six access nodes. The consumer remains attached to acc1. The producer is initially attached to the neighbouring access node acc2 and then moves from one access node to the next. The links are configured as follows:
 \begin{itemize}
     \item \textbf{Core to aggregation:} 1~Gbps, 1~ms.
     \item \textbf{Aggregation to access:} 500~Mbps, 5~ms.
@@ -296,7 +295,7 @@ The core, aggregation, and access nodes form the in-network forwarding fabric an
 
 The workload emulates a continuously generated, delay-sensitive live-media stream. The consumer requests one-segment frames at 20~ms intervals and maintains a small look-ahead of outstanding Interest packets, adapting its request window to the measured round-trip time. Interest packets use MustBeFresh.
 
-We use the same topology, workload, attachment sequence, and hand-off procedure for native NDN and OptoFlood. OptoFlood retains the default NLSR and PSync timing while enabling all three mechanisms in Section~\ref{sec:design}. Native NDN uses the G0--G4 timer profiles defined in Table~\ref{tab:baseline_configurations}; G0 is the reference for the direct OptoFlood comparison. Each configuration uses five independent runs of eight hand-offs, giving 40 mobility-event observations per configuration. The attachment sequence is acc2--acc3--acc4--acc5--acc6--acc5--acc4--acc3--acc2, returning to the initial attachment after one round trip. The interval between consecutive hand-offs is $90 + U(0,60)$~s, where $U(0,60)$ is a uniform draw from 0 to 60~s. Each run draws its own intervals, so the configurations share the sequence and the interval distribution.
+We use the same topology, workload, attachment sequence, and hand-off procedure for native NDN and OptoFlood. OptoFlood retains the default NLSR and PSync timing while enabling all three mechanisms in Section~\ref{sec:design}. The main OptoFlood configuration uses a 1~s SPRC Sync-publication delay and a 50~ms EDRC verification timeout. Native NDN uses the G0--G4 timer profiles defined in Table~\ref{tab:baseline_configurations}; G0 is the reference for the direct OptoFlood comparison. Each configuration uses five independent runs of eight hand-offs, giving 40 mobility-event observations per configuration. The attachment sequence is acc2--acc3--acc4--acc5--acc6--acc5--acc4--acc3--acc2, returning to the initial attachment after one round trip. The interval between consecutive hand-offs is $90 + U(0,60)$~s, where $U(0,60)$ is a uniform draw from 0 to 60~s. Each run draws its own intervals, so the configurations share the sequence and the interval distribution.
 
 In each run, NFD is started on all nodes and the producer's mobility faces are prepared. The producer links to acc3--acc6 are then disabled, leaving acc2 as its only active attachment. NLSR is started afterwards and given 30~s for initial convergence. The applications are then launched. A further interval from the same distribution elapses before the first hand-off. Packet captures are retained on every endpoint and relay node, together with the NLSR and NFD logs and the hand-off records used for the routing measurements.
 
@@ -320,33 +319,18 @@ For forwarding purposes, we treat routing as converged once the correct post-han
 Two further quantities are used in Section~\ref{sec:evaluation:routing}. Complete Mobility-Topology Update Latency is the time from the hand-off until the producer-side router constructs the updated Adj-LSA after both the former and the new adjacency are definitive. The metric ends at this local Adj-LSA construction. Synchronisation and FIB convergence use separate endpoints. Service-Path LSA Lead is measured on one router for one producer Adj-LSA version. It is the time of the ordinary NLSR Sync notification minus the arrival time of the service-prioritised Adj-LSA Data. A positive value means the service-prioritised copy arrives first. For each hand-off, the event-level Service-Path LSA Lead is the median across matched routers. The lead is an LSA-arrival difference, not a difference in LSDB installation time or FIB installation time.
 
 % ------------------------------------------------------------------------------
-\subsection{Service Recovery and Delivery Reliability}
+\subsection{One-to-One Producer--Consumer Evaluation}
+\label{sec:evaluation:onetoone}
+
+\subsubsection{Service Recovery and Delivery Reliability}
 \label{sec:evaluation:service}
 
-\todo{Later review only: consider combining Sections~\ref{sec:evaluation:service}--\ref{sec:evaluation:overhead} under ``Comparison with NDN Baseline''. This is not an authorised restructuring.}
-
-Figure~\ref{fig:solution_service_delivery} compares native NDN routing under G0 with OptoFlood, using the same topology, mobility workload, and NLSR/PSync timing configuration. Each configuration contributes 40 hand-off observations from five independent runs. The median SRT is approximately 52~s under G0 and 58~ms under OptoFlood. The OptoFlood observations range from approximately 45 to 74~ms. Request-path recovery therefore occurs on a substantially shorter timescale than the routing convergence examined in Section~\ref{sec:evaluation:routing}.
+Native NDN routing under G0 and OptoFlood use the same topology, mobility workload, and NLSR/PSync timing configuration. Each configuration contributes 40 hand-off observations from five independent runs. The median SRT is approximately 52~s under G0 and 58~ms under OptoFlood. The OptoFlood observations range from approximately 45 to 74~ms. Request-path recovery therefore occurs on a substantially shorter timescale than the routing convergence examined in Section~\ref{sec:evaluation:routing}.
 
 The median CLF is approximately 0.40 for G0 and 0.00057 for OptoFlood. The largest OptoFlood observation is approximately 0.0097. CLF captures content delivery over the full mobility-event interval, typically around 90--150~s. SRT instead measures the time until the first post-handoff request reaches the producer.
 
-\begin{figure*}[t]
-    \centering
-    \subfloat[Service recovery time]{
-        \includegraphics[width=0.41\textwidth]{solution_service_recovery_time.pdf}
-        \label{fig:solution_service_recovery_time}
-    }
-    \hfill
-    \subfloat[Content loss fraction]{
-        \includegraphics[width=0.41\textwidth]{solution_content_loss_fraction.pdf}
-        \label{fig:solution_content_loss_fraction}
-    }
-    \caption{Service Recovery Time and Content Loss Fraction for G0 and OptoFlood}
-    \todo{Rework Figure~\ref{fig:solution_service_delivery} into two narrower subfigures that fit side-by-side in one column.}
-    \label{fig:solution_service_delivery}
-\end{figure*}
-
 % ------------------------------------------------------------------------------
-\subsection{Routing Convergence}
+\subsubsection{Routing Convergence}
 \label{sec:evaluation:routing}
 
 Figure~\ref{fig:routing_convergence} compares producer-side topology updates, service-path FIB convergence, and network-wide FIB convergence. The comparison distinguishes routing recovery along the affected service path from convergence across the wider routing domain. Figures~\ref{fig:routing_service_path_fib_convergence} and~\ref{fig:routing_network_fib_convergence} use the FIB-installation endpoint defined in Section~\ref{sec:evaluation:measurement}. G0 provides the native routing reference, while G1--G4 provide context for the timer study in Section~\ref{sec:problem:mobility}.
@@ -375,7 +359,7 @@ Network-wide FIB convergence requires correct forwarding state at every affected
 \end{figure*}
 
 % ------------------------------------------------------------------------------
-\subsection{Recovery and Control Overhead}
+\subsubsection{Recovery and Control Overhead}
 \label{sec:evaluation:overhead}
 
 Figure~\ref{fig:solution_overhead} reports recovery-flooding traffic and NLSR control activity in the main experiment. Under OptoFlood, the median Recovery Flooding Volume is approximately 4.7~kB per hand-off, with quartiles of approximately 1.5 and 6.5~kB. The 40 observations range from approximately 1.1 to 11.6~kB. All recorded recovery-flood transmissions are Data transmissions. The native G0--G4 configurations generate no OptoFlood recovery-flood traffic, so the RFV panel shows only OptoFlood observations.
@@ -391,21 +375,15 @@ The median NLSR control rate is approximately 1.20~kB/s under G0 and 1.13~kB/s u
     \subfloat[NLSR control rate]{%
         \includegraphics[width=0.40\textwidth]{solution_nlsr_control_rate.pdf}%
         \label{fig:solution_nlsr_control_rate}}
-    \caption{Recovery and control overhead: (a) OptoFlood recovery-flood volume per hand-off; (b) network-wide NLSR control rate.}
+    \caption{Recovery and control overhead. (a)~Each point is one OptoFlood hand-off. The solid and dashed lines are the median and mean of all 40 hand-offs; they differ by less than 0.01~kB and the legend states both values. (b)~Box plots of the network-wide NLSR control rate. The median line and mean marker are identified in the panel.}
     \label{fig:solution_overhead}
 \end{figure*}
 
 % ------------------------------------------------------------------------------
-\subsection{Extended Evaluation}
-\label{sec:evaluation:extended}
-
-The main evaluation uses a fixed OptoFlood configuration with one consumer and one producer. We extend it in three directions. First, we examine sensitivity to two routing-control parameters in SPRC and EDRC. \todo{Expand SPRC and EDRC at first use and add cross-references to Sections~\ref{sec:design:sprc} and~\ref{sec:design:edrc}.} We then consider multiple consumers and multiple producers. Unless stated otherwise, the remaining topology, workload, and protocol settings follow the main-evaluation configuration.
-
-% - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-\subsubsection{Routing-Control Parameter Sensitivity}
+\subsection{Routing-Control Parameter Sensitivity}
 \label{sec:evaluation:extended:sensitivity}
 
-The main evaluation uses a 1~s SPRC Sync-publication delay and a 50~ms EDRC verification timeout. We vary each parameter independently while holding the other at its main-evaluation setting. All three OptoFlood mechanisms remain enabled. Each parameter setting is evaluated over five independent runs of eight hand-offs. Within each repetition, the nine parameter settings use the same attachment sequence and hand-off intervals, allowing matched comparisons across settings.
+We vary the SPRC Sync-publication delay and the EDRC verification timeout independently, keeping the other parameter at its main-evaluation value. All three OptoFlood mechanisms remain enabled. Each setting is evaluated over five independent runs of eight hand-offs. Within each repetition, the nine settings use the same attachment sequence and hand-off intervals, allowing matched comparisons.
 
 \textbf{SPRC Sync-publication delay.}
 After an updated Adj-LSA has been installed locally and made available through SPRC along the service-relevant branch, this parameter delays its publication through ordinary NLSR Sync. The tested values are 0, 1, 2, and 4~s. The 1~s value is the main-evaluation setting, and the sweep characterises the effect of this parameter across the tested range. At 0~s, SPRC remains enabled and the updated Adj-LSA is published through ordinary NLSR Sync without an additional deferral.
@@ -438,7 +416,7 @@ The new attachment becomes REACHABLE within approximately 36--38~ms across the t
 Across both parameter sweeps, median SRT remains approximately 57--61~ms despite substantial variation in routing convergence times. In the verification-timeout sweep, median topology-update latency ranges from approximately 46 to 766~ms. In the Sync-publication-delay sweep, median network-wide FIB convergence ranges from approximately 0.45 to 4.48~s. These results show that Immediate Service Recovery typically restores the request path within tens of milliseconds while NLSR convergence continues. The observed distributions include occasional longer recovery times.
 
 % - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-\subsubsection{Multiple Consumers}
+\subsection{Multiple Consumers}
 \label{sec:evaluation:extended:consumers}
 
 One mobile producer serves \(N=1\), \(N=2\), or \(N=4\) consumers. The five configurations are an \(N=1\) OptoFlood reference from the main solution measurements, plus Shared and Distinct demand at \(N=2\) and \(N=4\). Shared consumers all request \texttt{/LiveStream/v0}. Distinct consumers request \texttt{/LiveStream/v0} through \texttt{/LiveStream/v3}, according to \(N\). Every configuration keeps one mobile producer, one advertised \texttt{/LiveStream} prefix, the shared \texttt{/LiveStream/\_guard} namespace, the main OptoFlood mechanisms, a 20~ms request interval, one segment per frame, and the same eight hand-off attachment sequence. C1--C4 attach at acc1, acc4, acc3, and acc6. At a fixed \(N\), Shared and Distinct use the same placements. From \(N=1\) to \(N=4\), the physical NLSR population grows from 11 to 12 to 14 nodes.
@@ -456,7 +434,7 @@ Figure~\ref{fig:ext_consumers} shows network-wide Recovery Flooding Volume per h
     \subfloat[Service recovery time.\label{fig:ext_consumers_srt}]{%
         \includegraphics[width=0.48\textwidth]{results/extended/exp2/comparison/srt_shared_vs_distinct.pdf}%
     }
-    \caption{Network-wide recovery flooding volume per hand-off and network-level service recovery time.}
+    \caption{Network-wide recovery flooding volume per hand-off and network-level service recovery time. Boxes show the event-level distribution; run medians are not marked.}
 \end{figure*}
 
 For multiple consumers, network-level Service Recovery Time ends when the producer receives the earliest qualifying post-handoff normal-content Interest from any active consumer. Figure~\ref{fig:ext_consumers_srt} shows median SRT of approximately 58~ms for \(N=1\). The medians are approximately 57 and 54~ms for \(N=2\) Shared and Distinct, and 53 and 50~ms for \(N=4\) Shared and Distinct. Recovery is observed in all 40 hand-offs per configuration.
@@ -468,14 +446,14 @@ Figure~\ref{fig:ext_consumers_clf} shows per-consumer CLF, including the full ob
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.95\textwidth]{results/extended/exp2/comparison/clf_shared_vs_distinct.pdf}
-    \caption{Content Loss Fraction for each consumer}
+    \caption{Per-consumer Content Loss Fraction. (a)~Box plots of all observations; points beyond the whiskers are outliers. (b)~Low-range view. Each dot in (b) represents one consumer's Content Loss Fraction during one hand-off.}
     \label{fig:ext_consumers_clf}
 \end{figure*}
 
 The median NLSR control rate is approximately 1.13~kB/s at \(N=1\). For \(N=2\), the Shared and Distinct rates are approximately 1.44 and 1.33~kB/s, respectively. At \(N=4\), they are approximately 1.84 and 1.80~kB/s. The increase across consumer populations also reflects the growth in the routing domain from 11 to 14 nodes. At a fixed population, the two demand patterns produce broadly similar NLSR control rates.
 
 % - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-\subsubsection{Multiple Producers}
+\subsection{Multiple Producers}
 \label{sec:evaluation:extended:producers}
 
 Exp3 evaluates OptoFlood with one, two, and four producer--consumer pairs. Each consumer remains at a fixed access point, while its paired producer advertises a distinct prefix and follows an independent mobility schedule. Each producer performs eight hand-offs per run. We conduct five independent runs for each producer population, giving 40, 80, and 160 producer hand-off observations, respectively.
@@ -489,14 +467,14 @@ Figure~\ref{fig:ext_producers_overhead} reports network-wide recovery flooding a
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.95\textwidth]{results/extended/exp3/paper-figures/srt_by_producer.pdf}
-    \caption{Service Recovery Time by producer for recovered hand-offs}
+    \caption{Service Recovery Time by producer for recovered hand-offs. Boxes show the event-level distribution; points beyond the whiskers are outliers.}
     \label{fig:ext_producers_srt}
 \end{figure*}
 
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.95\textwidth]{results/extended/exp3/analysis/figures/clf_by_population.pdf}
-    \caption{Content Loss Fraction of paired consumers across producer populations}
+    \caption{Content Loss Fraction of paired consumers across producer populations. Each panel is a box plot; points beyond the whiskers are outliers.}
     \label{fig:ext_producers_clf}
 \end{figure*}
 

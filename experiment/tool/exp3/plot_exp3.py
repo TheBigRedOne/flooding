@@ -126,6 +126,7 @@ def _box_with_runs(
     jitter: bool = False,
     label_runs: bool = True,
     widths: float = 0.55,
+    show_runs: bool = True,
 ) -> None:
     grouped: Dict[float, List[float]] = {}
     for row in rows:
@@ -141,8 +142,10 @@ def _box_with_runs(
         [grouped[position] for position in positions],
         positions=positions,
         widths=widths,
-        showfliers=False,
+        showfliers=not show_runs,
     )
+    if not show_runs:
+        return
     labelled = set()
     for row in rows:
         value = _numeric(row, value_key)
@@ -537,7 +540,6 @@ def draw_srt_by_producer(handoffs: Sequence[Mapping[str, str]], figure_dir: Path
         1, 3, figsize=(7.2, 3.60), sharey=True,
         gridspec_kw={"width_ratios": (1.2, 1.8, 3.0)},
     )
-    legend_axis = None
     for axis, population in zip(axes, POPULATIONS):
         producers = [pair.producer for pair in config.pairs_for(config.parse_population(population))]
         subset = [row for row in recovered if row["population"] == population]
@@ -549,9 +551,8 @@ def draw_srt_by_producer(handoffs: Sequence[Mapping[str, str]], figure_dir: Path
 
         _box_with_runs(
             axis, subset, "service_recovery_time_ms", position,
-            jitter=True, label_runs=legend_axis is None,
+            jitter=True, label_runs=False, show_runs=False,
         )
-        legend_axis = legend_axis or axis
         axis.set_xticks(range(len(producers)))
         axis.set_xticklabels([_producer_label(name) for name in producers], fontsize=7)
         axis.set_title({"p1": "P=1", "p2": "P=2", "p4": "P=4"}[population], fontsize=9, pad=2)
@@ -559,15 +560,8 @@ def draw_srt_by_producer(handoffs: Sequence[Mapping[str, str]], figure_dir: Path
     axes[0].set_ylabel("SRT (ms)", fontsize=8)
     if censored:
         figure.suptitle(f"{censored} right-censored", fontsize=8, y=0.98)
-    if legend_axis is not None and legend_axis.get_legend_handles_labels()[0]:
-        handles, labels = legend_axis.get_legend_handles_labels()
-        figure.legend(
-            handles, labels, loc="lower center", ncol=5, frameon=False,
-            bbox_to_anchor=(0.5, 0.93), fontsize=7,
-            handletextpad=0.3, columnspacing=0.8,
-        )
     path = figure_dir / "srt_by_producer.pdf"
-    _save(figure, path, tight=False, bottom=0.16, top=0.86)
+    _save(figure, path, tight=False, bottom=0.16, top=0.94)
     return path
 
 

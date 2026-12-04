@@ -261,10 +261,13 @@ def _style(ax: plt.Axes) -> None:
     ax.tick_params(labelsize=8)
 
 
-def _boxes(ax: plt.Axes, series: Sequence[Sequence[float]], positions: Sequence[float]) -> None:
+def _boxes(ax: plt.Axes, series: Sequence[Sequence[float]], positions: Sequence[float], *, median_lw: float = 1.5) -> None:
     drawn = ax.boxplot(
         list(series), positions=list(positions), widths=0.55, whis=1.5,
         showfliers=True, showmeans=False, patch_artist=True,
+        boxprops={"linewidth": 1.2},
+        medianprops={"color": "C1", "linewidth": median_lw},
+        flierprops={"marker": "o", "markersize": 3.5, "markerfacecolor": "none", "markeredgecolor": "black"},
     )
     for patch in drawn["boxes"]:
         patch.set_facecolor("white")
@@ -319,7 +322,6 @@ def _metric_figure(
 ) -> plt.Figure:
     fig, ax = plt.subplots(figsize=(3.55, 2.70))
     _boxes(ax, series, list(range(len(series))))
-    _run_markers(ax, rows_by_config, field, recovered_only)
     for position, boundaries in enumerate(censored):
         if not boundaries:
             continue
@@ -337,8 +339,7 @@ def _metric_figure(
         highest = max(highest, max(max(values) for values in censored if values))
     ax.set_ylim(0.0, highest * 1.18)
     _style(ax)
-    _legend(fig)
-    fig.subplots_adjust(left=0.24, right=0.98, bottom=0.34, top=0.98)
+    fig.subplots_adjust(left=0.24, right=0.98, bottom=0.24, top=0.98)
     if path:
         parent = os.path.dirname(path)
         if parent:
@@ -394,7 +395,7 @@ def _clf_figure(path: str, labels: Sequence[str], series: Sequence[Sequence[floa
             cursor += 1.0
         cursor += CLUSTER_GAP
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.90), sharex=True)
-    _boxes(axes[0], series, positions)
+    _boxes(axes[0], series, positions, median_lw=2.4)
     axes[0].set_ylim(*full)
     rng_positions = []
     for position, values in zip(positions, series):

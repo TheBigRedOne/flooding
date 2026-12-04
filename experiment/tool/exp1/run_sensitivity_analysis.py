@@ -584,10 +584,18 @@ def plot_production_figure(path: Path, study: str, rows: Sequence[Mapping[str, o
     figure, axes = plt.subplots(1, 3, figsize=(9.6, 3.4))
     log_x = study == "verification-timeout"
     letters = "abc"
-    for axis, letter, (field, title) in zip(axes, letters, PAPER_PANELS[study]):
+    timeout_ylabels = (
+        "Topology update\nlatency (ms)",
+        "Service-path FIB\nconvergence (ms)",
+        "Network-wide FIB\nconvergence (ms)",
+    )
+    for index, (axis, letter, (field, title)) in enumerate(zip(axes, letters, PAPER_PANELS[study])):
+        panel_title = f"({letter})" if study == "verification-timeout" else f"({letter}) {title}"
         _draw_parameter_panel(
-            axis, rows, STUDIES[study], field, f"({letter}) {title}", PAPER_XLABEL[study], log_x,
+            axis, rows, STUDIES[study], field, panel_title, PAPER_XLABEL[study], log_x,
         )
+        if study == "verification-timeout":
+            axis.set_ylabel(timeout_ylabels[index], fontsize=8)
     handles, labels = axes[0].get_legend_handles_labels()
     if handles:
         figure.legend(handles, labels, loc="upper center", ncol=2, frameon=False, fontsize=8)
