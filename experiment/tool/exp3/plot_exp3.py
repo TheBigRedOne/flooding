@@ -127,6 +127,7 @@ def _box_with_runs(
     label_runs: bool = True,
     widths: float = 0.55,
     show_runs: bool = True,
+    uniform: bool = False,
 ) -> None:
     grouped: Dict[float, List[float]] = {}
     for row in rows:
@@ -153,6 +154,13 @@ def _box_with_runs(
         if value is None or position is None or row["run_id"] not in RUNS:
             continue
         run_index = RUNS.index(row["run_id"])
+        if uniform:
+            horizontal = position + (run_index - 2) * 0.10
+            ax.scatter(
+                horizontal, value, marker="o", s=16, zorder=3,
+                color="black", linewidths=0,
+            )
+            continue
         label = None
         if label_runs and row["run_id"] not in labelled:
             label = row["run_id"]
@@ -188,18 +196,6 @@ _CONSUMER_LABEL = {
 _POPULATION_LABEL = {"p1": "P=1", "p2": "P=2", "p4": "P=4"}
 
 
-def _compact_run_legend(figure: plt.Figure, axis: plt.Axes) -> None:
-    handles, labels = axis.get_legend_handles_labels()
-    if not handles:
-        return
-    figure.legend(
-        handles, labels,
-        loc="upper center", bbox_to_anchor=(0.64, 0.145),
-        ncol=5, fontsize=6, frameon=False,
-        handletextpad=0.2, columnspacing=0.5, borderaxespad=0.0,
-    )
-
-
 def draw_clf_by_population(events: Sequence[Mapping[str, str]], figure_dir: Path) -> Path:
     """Per-consumer CLF for P=1, P=2 and P=4. Fliers stay visible."""
     figure, axes = plt.subplots(1, 3, figsize=(7.2, 3.3), sharey=True)
@@ -226,7 +222,10 @@ def draw_clf_by_population(events: Sequence[Mapping[str, str]], figure_dir: Path
 def _draw_run_population(comparison: Sequence[Mapping[str, str]], value_key: str, ylabel: str, figure_dir: Path, filename: str) -> Path:
     """One box per producer population. Every run-level row remains visible."""
     figure, axis = plt.subplots(figsize=(3.55, 2.70))
-    _box_with_runs(axis, comparison, value_key, _population_position, label_runs=True)
+    _box_with_runs(
+        axis, comparison, value_key, _population_position,
+        label_runs=False, uniform=True,
+    )
     axis.set_xticks(range(len(POPULATIONS)))
     axis.set_xticklabels(("P=1", "P=2", "P=4"), fontsize=8)
     axis.set_ylabel(ylabel, fontsize=8)
@@ -238,8 +237,7 @@ def _draw_run_population(comparison: Sequence[Mapping[str, str]], value_key: str
     lowest = min(observed)
     floor = 0.0 if lowest >= 0.0 else lowest * 1.12
     axis.set_ylim(floor, highest * 1.18)
-    _compact_run_legend(figure, axis)
-    figure.subplots_adjust(left=0.28, right=0.98, bottom=0.30, top=0.98)
+    figure.subplots_adjust(left=0.28, right=0.98, bottom=0.16, top=0.97)
     path = figure_dir / filename
     _save(figure, path, tight=False)
     return path
@@ -568,7 +566,7 @@ def draw_srt_by_producer(handoffs: Sequence[Mapping[str, str]], figure_dir: Path
 def draw_prefix_rfv_by_population(handoffs: Sequence[Mapping[str, str]], figure_dir: Path) -> Path:
     """Prefix RFV by producer population.
 
-    Each box pools that population's producer hand-offs. The five markers are run medians.
+    Each box pools that population's producer hand-offs.
     """
     expected = {"p1": 40, "p2": 80, "p4": 160}
     per_run = {"p1": 8, "p2": 16, "p4": 32}
@@ -584,7 +582,6 @@ def draw_prefix_rfv_by_population(handoffs: Sequence[Mapping[str, str]], figure_
         (axes[0], "prefix_rfv_bytes", "Prefix RFV\n(bytes per hand-off)", "(a)"),
         (axes[1], "prefix_rfv_packets", "Sender-egress transmissions\nper hand-off", "(b)"),
     )
-    labelled: set[str] = set()
     for axis, value_key, ylabel, panel in panels:
         series: List[List[float]] = []
         for population in POPULATIONS:
@@ -596,41 +593,25 @@ def draw_prefix_rfv_by_population(handoffs: Sequence[Mapping[str, str]], figure_
                 if value is None:
                     raise PlotDataError(f"missing {value_key} for {row['population']} {row['run_id']}")
                 values.append(value)
+            if len(values) != expected[population]:
+                raise PlotDataError(
+                    f"{population} has {len(values)} {value_key} values; expected {expected[population]}"
+                )
+            for run_id in RUNS:
+                run_count = sum(
+                    1 for row in handoffs
+                    if row["population"] == population and row["run_id"] == run_id
+                    and _numeric(row, value_key) is not None
+                )
+                if run_count != per_run[population]:
+                    raise PlotDataError(
+                        f"{population} {run_id} has {run_count} {value_key} values; expected {per_run[population]}"
+                    )
             series.append(values)
         axis.boxplot(
             series, positions=list(range(len(POPULATIONS))), widths=0.55, whis=1.5,
             showfliers=True, showmeans=False,
         )
-        for population_index, population in enumerate(POPULATIONS):
-            for run_index, run_id in enumerate(RUNS):
-                selected = []
-                for row in handoffs:
-                    if row["population"] != population or row["run_id"] != run_id:
-                        continue
-                    value = _numeric(row, value_key)
-                    if value is None:
-                        raise PlotDataError(f"missing {value_key} for {population} {run_id}")
-                    selected.append(value)
-                if len(selected) != per_run[population]:
-                    raise PlotDataError(
-                        f"{population} {run_id} has {len(selected)} {value_key} values; expected {per_run[population]}"
-                    )
-                label = None
-                if run_id not in labelled:
-                    label = run_id
-                    labelled.add(run_id)
-                axis.plot(
-                    population_index + (run_index - 2) * 0.11,
-                    statistics.median(selected),
-                    marker=RUN_MARKERS[run_index],
-                    markerfacecolor="black",
-                    markeredgecolor="white",
-                    markeredgewidth=0.6,
-                    markersize=5.5,
-                    linestyle="None",
-                    zorder=6,
-                    label=label,
-                )
         axis.set_ylabel(ylabel, fontsize=8)
         axis.set_title(panel, loc="left", fontsize=9, pad=2)
         axis.tick_params(labelsize=8)
@@ -638,15 +619,8 @@ def draw_prefix_rfv_by_population(handoffs: Sequence[Mapping[str, str]], figure_
         axis.set_axisbelow(True)
         axis.set_xticks(list(range(len(POPULATIONS))))
         axis.set_xticklabels(("P=1", "P=2", "P=4"))
-    handles, labels = axes[0].get_legend_handles_labels()
-    if handles:
-        figure.legend(
-            handles, labels, loc="upper center", ncol=5,
-            frameon=False, fontsize=7, bbox_to_anchor=(0.55, 0.98),
-            handletextpad=0.3, columnspacing=0.8,
-        )
     path = figure_dir / "prefix_rfv_by_population.pdf"
-    figure.subplots_adjust(left=0.09, right=0.98, bottom=0.14, top=0.82, wspace=0.72)
+    figure.subplots_adjust(left=0.09, right=0.98, bottom=0.14, top=0.96, wspace=0.72)
     _save(figure, path, tight=False)
     return path
 
