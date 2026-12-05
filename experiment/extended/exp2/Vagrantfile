@@ -6,8 +6,8 @@ Vagrant.configure("2") do |config|
 
   config.vm.network "private_network", type: "dhcp"
 
-  common_cpus   = 8
-  common_memory = 16384
+  common_cpus   = 24
+  common_memory = 49152
 
   config.vm.provider :virtualbox do |vb|
     vb.name = "exp-exp2-virtualbox"
