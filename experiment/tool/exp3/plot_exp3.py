@@ -128,6 +128,7 @@ def _box_with_runs(
     widths: float = 0.55,
     show_runs: bool = True,
     uniform: bool = False,
+    marker_size: float = 16,
 ) -> None:
     grouped: Dict[float, List[float]] = {}
     for row in rows:
@@ -157,7 +158,7 @@ def _box_with_runs(
         if uniform:
             horizontal = position + (run_index - 2) * 0.10
             ax.scatter(
-                horizontal, value, marker="o", s=16, zorder=3,
+                horizontal, value, marker="o", s=marker_size, zorder=3,
                 color="black", linewidths=0,
             )
             continue
@@ -196,48 +197,91 @@ _CONSUMER_LABEL = {
 _POPULATION_LABEL = {"p1": "P=1", "p2": "P=2", "p4": "P=4"}
 
 
+def _grouped_population_boxes(axis: plt.Axes, groups: Sequence[Tuple[str, Sequence[Sequence[float]], Sequence[str]]]) -> None:
+    """Draw one box per series on a shared axis, with a gap between population groups."""
+    series: List[List[float]] = []
+    positions: List[float] = []
+    tick_labels: List[str] = []
+    centers: List[Tuple[float, str]] = []
+    separators: List[float] = []
+    cursor = 0.0
+    gap = 1.05
+    for index, (title, values, labels) in enumerate(groups):
+        if len(values) != len(labels) or not values:
+            raise PlotDataError(f"{title} group has no boxes to draw")
+        start = cursor
+        for item_values, label in zip(values, labels):
+            if not item_values:
+                raise PlotDataError(f"{title} {label} has no observations")
+            series.append(list(item_values))
+            positions.append(cursor)
+            tick_labels.append(label)
+            cursor += 1.0
+        centers.append(((start + cursor - 1.0) / 2.0, title))
+        if index < len(groups) - 1:
+            separators.append(cursor - 0.5 + gap / 2.0)
+            cursor += gap
+    axis.boxplot(series, positions=positions, widths=0.55, whis=1.5, showfliers=True, showmeans=False)
+    for boundary in separators:
+        axis.axvline(boundary, color="0.75", linewidth=0.6, linestyle=":", zorder=0)
+    axis.set_xticks(positions)
+    axis.set_xticklabels(tick_labels, fontsize=7)
+    axis.set_xlim(positions[0] - 0.65, positions[-1] + 0.65)
+    axis.tick_params(labelsize=7)
+    axis.grid(True, axis="y", linestyle="--", alpha=0.6)
+    axis.set_axisbelow(True)
+    for center, label in centers:
+        axis.text(
+            center, -0.15, label,
+            transform=axis.get_xaxis_transform(), ha="center", va="top", fontsize=7, clip_on=False,
+        )
+
+
 def draw_clf_by_population(events: Sequence[Mapping[str, str]], figure_dir: Path) -> Path:
-    """Per-consumer CLF for P=1, P=2 and P=4. Fliers stay visible."""
-    figure, axes = plt.subplots(1, 3, figsize=(7.2, 3.3), sharey=True)
-    for axis, population in zip(axes, POPULATIONS):
+    """Per-consumer CLF for P=1, P=2 and P=4 on one shared axis. Fliers stay visible."""
+    groups = []
+    for population in POPULATIONS:
         subset = [row for row in events if row["population"] == population]
         consumers = [name for name in CONSUMERS if any(row["consumer"] == name for row in subset)]
         values = [
             [float(row["content_loss_fraction"]) for row in subset if row["consumer"] == name]
             for name in consumers
         ]
-        axis.boxplot(values, showfliers=True)
-        axis.set_xticks(range(1, len(consumers) + 1))
-        axis.set_xticklabels([_CONSUMER_LABEL[name] for name in consumers], fontsize=8)
-        axis.set_title(_POPULATION_LABEL[population], fontsize=9, pad=3)
-        axis.tick_params(labelsize=8)
-        axis.grid(True, axis="y", linestyle="--", alpha=0.6)
-        axis.set_axisbelow(True)
-    axes[0].set_ylabel("CLF (fraction per hand-off)", fontsize=8)
+        groups.append((
+            _POPULATION_LABEL[population],
+            values,
+            [_CONSUMER_LABEL[name] for name in consumers],
+        ))
+    figure, axis = plt.subplots(figsize=(252 / 72.27, 2.25))
+    _grouped_population_boxes(axis, groups)
+    axis.set_ylabel("CLF", fontsize=7)
+    figure.subplots_adjust(left=0.16, right=0.98, bottom=0.18, top=0.96)
     path = figure_dir / "clf_by_population.pdf"
-    _save(figure, path, tight=False, bottom=0.14, top=0.90)
+    _save(figure, path, tight=False)
     return path
 
 
 def _draw_run_population(comparison: Sequence[Mapping[str, str]], value_key: str, ylabel: str, figure_dir: Path, filename: str) -> Path:
     """One box per producer population. Every run-level row remains visible."""
-    figure, axis = plt.subplots(figsize=(3.55, 2.70))
+    figure, axis = plt.subplots(figsize=(252 / 72.27 * 0.48, 1.82))
     _box_with_runs(
         axis, comparison, value_key, _population_position,
-        label_runs=False, uniform=True,
+        label_runs=False, uniform=True, marker_size=10,
     )
     axis.set_xticks(range(len(POPULATIONS)))
-    axis.set_xticklabels(("P=1", "P=2", "P=4"), fontsize=8)
-    axis.set_ylabel(ylabel, fontsize=8)
-    axis.tick_params(labelsize=8)
+    axis.set_xticklabels(("P=1", "P=2", "P=4"), fontsize=6.5)
+    axis.set_ylabel(ylabel, fontsize=7)
+    axis.tick_params(labelsize=6.5)
     axis.grid(True, axis="y", linestyle="--", alpha=0.6)
     axis.set_axisbelow(True)
     observed = [float(row[value_key]) for row in comparison]
     highest = max(observed)
     lowest = min(observed)
     floor = 0.0 if lowest >= 0.0 else lowest * 1.12
-    axis.set_ylim(floor, highest * 1.18)
-    figure.subplots_adjust(left=0.28, right=0.98, bottom=0.16, top=0.97)
+    axis.set_ylim(floor, highest * 1.22)
+    if highest >= 10000:
+        axis.ticklabel_format(axis="y", style="sci", scilimits=(0, 0), useMathText=True)
+    figure.subplots_adjust(left=0.32, right=0.97, bottom=0.16, top=0.86)
     path = figure_dir / filename
     _save(figure, path, tight=False)
     return path
@@ -501,12 +545,6 @@ def load_extended_handoffs(analysis_root: Path) -> List[Dict[str, str]]:
     return joined
 
 
-def _producer_label(producer: str) -> str:
-    if not producer.startswith("producer") or not producer.removeprefix("producer").isdigit():
-        raise PlotDataError(f"unknown producer: {producer}")
-    return f"Producer {producer.removeprefix('producer')}"
-
-
 def conditional_srt_limits(values: Sequence[float]) -> Tuple[float, float]:
     """Pad the observed recovered SRT range so extreme markers stay inside the axes.
 
@@ -534,32 +572,34 @@ def draw_srt_by_producer(handoffs: Sequence[Mapping[str, str]], figure_dir: Path
             raise PlotDataError("recovered handoff missing SRT")
         observed.append(value)
     lower, upper = conditional_srt_limits(observed)
-    figure, axes = plt.subplots(
-        1, 3, figsize=(7.2, 3.60), sharey=True,
-        gridspec_kw={"width_ratios": (1.2, 1.8, 3.0)},
-    )
-    for axis, population in zip(axes, POPULATIONS):
+    groups = []
+    for population in POPULATIONS:
         producers = [pair.producer for pair in config.pairs_for(config.parse_population(population))]
-        subset = [row for row in recovered if row["population"] == population]
-
-        def position(row: Mapping[str, str], names: Sequence[str] = tuple(producers)) -> Optional[float]:
-            if row["producer"] not in names:
-                return None
-            return float(names.index(row["producer"]))
-
-        _box_with_runs(
-            axis, subset, "service_recovery_time_ms", position,
-            jitter=True, label_runs=False, show_runs=False,
-        )
-        axis.set_xticks(range(len(producers)))
-        axis.set_xticklabels([_producer_label(name) for name in producers], fontsize=7)
-        axis.set_title({"p1": "P=1", "p2": "P=2", "p4": "P=4"}[population], fontsize=9, pad=2)
-        axis.set_ylim(lower, upper)
-    axes[0].set_ylabel("SRT (ms)", fontsize=8)
+        values = []
+        labels = []
+        for producer in producers:
+            selected = []
+            for row in recovered:
+                if row["population"] != population or row["producer"] != producer:
+                    continue
+                value = _numeric(row, "service_recovery_time_ms")
+                if value is None:
+                    raise PlotDataError(f"recovered handoff missing SRT for {population} {producer}")
+                selected.append(value)
+            if len(selected) != 40:
+                raise PlotDataError(f"{population} {producer} has {len(selected)} recovered SRT values; expected 40")
+            values.append(selected)
+            labels.append(producer.removeprefix("producer"))
+        groups.append((_POPULATION_LABEL[population], values, labels))
+    figure, axis = plt.subplots(figsize=(252 / 72.27, 2.20))
+    _grouped_population_boxes(axis, groups)
+    axis.set_ylim(lower, upper)
+    axis.set_ylabel("SRT (ms)", fontsize=7)
     if censored:
         figure.suptitle(f"{censored} right-censored", fontsize=8, y=0.98)
+    figure.subplots_adjust(left=0.16, right=0.98, bottom=0.18, top=0.96)
     path = figure_dir / "srt_by_producer.pdf"
-    _save(figure, path, tight=False, bottom=0.16, top=0.94)
+    _save(figure, path, tight=False)
     return path
 
 
@@ -577,10 +617,10 @@ def draw_prefix_rfv_by_population(handoffs: Sequence[Mapping[str, str]], figure_
         counts[row["population"]] += 1
     if len(handoffs) != 280 or counts != expected:
         raise PlotDataError(f"prefix RFV figure requires 280 hand-offs {expected}; got {len(handoffs)} {counts}")
-    figure, axes = plt.subplots(1, 2, figsize=(7.2, 3.3))
+    figure, axes = plt.subplots(1, 2, figsize=(252 / 72.27, 1.95))
     panels = (
-        (axes[0], "prefix_rfv_bytes", "Prefix RFV\n(bytes per hand-off)", "(a)"),
-        (axes[1], "prefix_rfv_packets", "Sender-egress transmissions\nper hand-off", "(b)"),
+        (axes[0], "prefix_rfv_bytes", "Bytes", "(a)"),
+        (axes[1], "prefix_rfv_packets", "Transmissions", "(b)"),
     )
     for axis, value_key, ylabel, panel in panels:
         series: List[List[float]] = []
@@ -612,15 +652,15 @@ def draw_prefix_rfv_by_population(handoffs: Sequence[Mapping[str, str]], figure_
             series, positions=list(range(len(POPULATIONS))), widths=0.55, whis=1.5,
             showfliers=True, showmeans=False,
         )
-        axis.set_ylabel(ylabel, fontsize=8)
-        axis.set_title(panel, loc="left", fontsize=9, pad=2)
-        axis.tick_params(labelsize=8)
+        axis.set_ylabel(ylabel, fontsize=7)
+        axis.set_title(panel, loc="left", fontsize=8, pad=1)
+        axis.tick_params(labelsize=6.5)
         axis.grid(True, axis="y", linestyle="--", alpha=0.6)
         axis.set_axisbelow(True)
         axis.set_xticks(list(range(len(POPULATIONS))))
         axis.set_xticklabels(("P=1", "P=2", "P=4"))
     path = figure_dir / "prefix_rfv_by_population.pdf"
-    figure.subplots_adjust(left=0.09, right=0.98, bottom=0.14, top=0.96, wspace=0.72)
+    figure.subplots_adjust(left=0.18, right=0.99, bottom=0.16, top=0.88, wspace=0.48)
     _save(figure, path, tight=False)
     return path
 

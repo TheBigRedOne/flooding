@@ -366,18 +366,18 @@ Figure~\ref{fig:solution_overhead} reports recovery-flooding traffic and NLSR co
 
 The median NLSR control rate is approximately 1.20~kB/s under G0 and 1.13~kB/s under OptoFlood. These rates are comparable despite the substantial difference in service recovery time. OptoFlood achieves rapid recovery with kilobyte-scale Data recovery traffic per hand-off and an NLSR control rate close to the native G0 reference.
 
-\begin{figure*}[t]
+\begin{figure}[t]
     \centering
     \subfloat[Recovery flooding volume]{%
-        \includegraphics[width=0.40\textwidth]{solution_recovery_flooding_volume.pdf}%
+        \includegraphics[width=0.54\columnwidth]{solution_recovery_flooding_volume.pdf}%
         \label{fig:solution_recovery_flooding_volume}}
     \hfill
     \subfloat[NLSR control rate]{%
-        \includegraphics[width=0.40\textwidth]{solution_nlsr_control_rate.pdf}%
+        \includegraphics[width=0.42\columnwidth]{solution_nlsr_control_rate.pdf}%
         \label{fig:solution_nlsr_control_rate}}
     \caption{Recovery and control overhead. (a)~Each point is one OptoFlood hand-off. The solid and dashed lines are the median and mean of all 40 hand-offs; they differ by less than 0.01~kB and the legend states both values. (b)~Box plots of the network-wide NLSR control rate. The median line and mean marker are identified in the panel.}
     \label{fig:solution_overhead}
-\end{figure*}
+\end{figure}
 
 % ------------------------------------------------------------------------------
 \subsection{Routing-Control Parameter Sensitivity}
@@ -394,7 +394,7 @@ Increasing the publication delay extends the interval during which service-path 
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.98\textwidth]{results/extended/exp1/exp1_sync_delay_sensitivity.pdf}
+    \includegraphics[width=\textwidth]{results/extended/exp1/exp1_sync_delay_sensitivity.pdf}
     \caption{Sensitivity to SPRC Sync-publication delay}
     \label{fig:ext_sync_delay}
 \end{figure*}
@@ -408,7 +408,7 @@ The new attachment becomes REACHABLE within approximately 36--38~ms across the t
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.98\textwidth]{results/extended/exp1/exp1_verification_timeout_sensitivity.pdf}
+    \includegraphics[width=\textwidth]{results/extended/exp1/exp1_verification_timeout_sensitivity.pdf}
     \caption{Sensitivity to EDRC verification timeout}
     \label{fig:ext_verification_timeout}
 \end{figure*}
@@ -425,17 +425,17 @@ Each configuration has five independent runs of eight hand-offs, hence 40 networ
 
 Figure~\ref{fig:ext_consumers} shows network-wide Recovery Flooding Volume per hand-off. The median is approximately 4.7~kB for \(N=1\). For \(N=2\), the Shared and Distinct medians are approximately 7.9 and 8.4~kB, respectively. At \(N=4\), they increase to approximately 12.1 and 16.5~kB. Distinct demand has a higher median by approximately 6\% at \(N=2\) and 37\% at \(N=4\), although the observed distributions overlap. All recorded recovery-flood transmissions are Data transmissions. The higher median overhead under Distinct demand is consistent with fewer opportunities for same-name content sharing.
 
-\begin{figure*}[t]
+\begin{figure}[t]
     \centering
     \subfloat[Recovery flooding volume.\label{fig:ext_consumers}]{%
-        \includegraphics[width=0.48\textwidth]{results/extended/exp2/comparison/rfv_shared_vs_distinct.pdf}%
+        \includegraphics[width=0.48\columnwidth]{results/extended/exp2/comparison/rfv_shared_vs_distinct.pdf}%
     }
     \hfill
     \subfloat[Service recovery time.\label{fig:ext_consumers_srt}]{%
-        \includegraphics[width=0.48\textwidth]{results/extended/exp2/comparison/srt_shared_vs_distinct.pdf}%
+        \includegraphics[width=0.48\columnwidth]{results/extended/exp2/comparison/srt_shared_vs_distinct.pdf}%
     }
-    \caption{Network-wide recovery flooding volume per hand-off and network-level service recovery time. Boxes show the event-level distribution; run medians are not marked.}
-\end{figure*}
+    \caption{Network-wide recovery flooding volume per hand-off and network-level service recovery time. Boxes show the event-level distribution; run medians are not marked. Labels 1, 2S, 2D, 4S and 4D denote \(N=1\), \(N=2\) Shared, \(N=2\) Distinct, \(N=4\) Shared and \(N=4\) Distinct.}
+\end{figure}
 
 For multiple consumers, network-level Service Recovery Time ends when the producer receives the earliest qualifying post-handoff normal-content Interest from any active consumer. Figure~\ref{fig:ext_consumers_srt} shows median SRT of approximately 58~ms for \(N=1\). The medians are approximately 57 and 54~ms for \(N=2\) Shared and Distinct, and 53 and 50~ms for \(N=4\) Shared and Distinct. Recovery is observed in all 40 hand-offs per configuration.
 
@@ -443,12 +443,12 @@ At a fixed consumer population, the Shared and Distinct medians remain close. Th
 
 Figure~\ref{fig:ext_consumers_clf} shows per-consumer CLF, including the full observed range and a magnified view of the lower values. All per-consumer medians remain below 0.002, although some hand-offs exhibit substantially higher content loss. The measurements cover the complete mobility-event interval and reflect both content delivery and application request scheduling.
 
-\begin{figure*}[t]
+\begin{figure}[t]
     \centering
-    \includegraphics[width=0.95\textwidth]{results/extended/exp2/comparison/clf_shared_vs_distinct.pdf}
+    \includegraphics[width=\columnwidth]{results/extended/exp2/comparison/clf_shared_vs_distinct.pdf}
     \caption{Per-consumer Content Loss Fraction. (a)~Box plots of all observations; points beyond the whiskers are outliers. (b)~Low-range view. Each dot in (b) represents one consumer's Content Loss Fraction during one hand-off.}
     \label{fig:ext_consumers_clf}
-\end{figure*}
+\end{figure}
 
 The median NLSR control rate is approximately 1.13~kB/s at \(N=1\). For \(N=2\), the Shared and Distinct rates are approximately 1.44 and 1.33~kB/s, respectively. At \(N=4\), they are approximately 1.84 and 1.80~kB/s. The increase across consumer populations also reflects the growth in the routing domain from 11 to 14 nodes. At a fixed population, the two demand patterns produce broadly similar NLSR control rates.
 
@@ -464,39 +464,39 @@ Figure~\ref{fig:ext_producers_rfv} compares Prefix Recovery Flooding Volume and 
 
 Figure~\ref{fig:ext_producers_overhead} reports network-wide recovery flooding and NLSR control traffic at the run level. Network Recovery Flooding Volume increases across the tested populations, with observed ranges of approximately 38--55~kB for \(P=1\), 66--83~kB for \(P=2\), and 139--182~kB for \(P=4\). NLSR control rates follow the same trend, at approximately 1.1~kB/s for \(P=1\), 2.2~kB/s for \(P=2\), and 5.7--6.3~kB/s for \(P=4\). These totals reflect the combined workload and routing domain of each configuration. The number of producer hand-offs, advertised prefixes, and routing nodes increases with the producer population. Across the evaluated configurations, OptoFlood maintains similar median request-path recovery times while incurring greater aggregate network overhead as more producers move.
 
-\begin{figure*}[t]
+\begin{figure}[t]
     \centering
-    \includegraphics[width=0.95\textwidth]{results/extended/exp3/paper-figures/srt_by_producer.pdf}
-    \caption{Service Recovery Time by producer for recovered hand-offs. Boxes show the event-level distribution; points beyond the whiskers are outliers.}
+    \includegraphics[width=\columnwidth]{results/extended/exp3/paper-figures/srt_by_producer.pdf}
+    \caption{Service Recovery Time by producer for recovered hand-offs. Each box is one producer. Groups are \(P=1\), \(P=2\) and \(P=4\); numerals identify the producer within a group. Points beyond the whiskers are outliers.}
     \label{fig:ext_producers_srt}
-\end{figure*}
+\end{figure}
 
-\begin{figure*}[t]
+\begin{figure}[t]
     \centering
-    \includegraphics[width=0.95\textwidth]{results/extended/exp3/analysis/figures/clf_by_population.pdf}
-    \caption{Content Loss Fraction of paired consumers across producer populations. Each panel is a box plot; points beyond the whiskers are outliers.}
+    \includegraphics[width=\columnwidth]{results/extended/exp3/analysis/figures/clf_by_population.pdf}
+    \caption{Content Loss Fraction of paired consumers across producer populations. Each box is one consumer. Groups are \(P=1\), \(P=2\) and \(P=4\); points beyond the whiskers are outliers.}
     \label{fig:ext_producers_clf}
-\end{figure*}
+\end{figure}
 
-\begin{figure*}[t]
+\begin{figure}[t]
     \centering
-    \includegraphics[width=0.95\textwidth]{results/extended/exp3/paper-figures/prefix_rfv_by_population.pdf}
+    \includegraphics[width=\columnwidth]{results/extended/exp3/paper-figures/prefix_rfv_by_population.pdf}
     \caption{Per-handoff prefix recovery flooding. (a)~Prefix recovery volume. (b)~Sender-egress recovery transmissions.}
     \label{fig:ext_producers_rfv}
-\end{figure*}
+\end{figure}
 
-\begin{figure*}[t]
+\begin{figure}[t]
     \centering
-    \subfloat[Network-wide recovery-flood bytes per run.\label{fig:ext_producers_network_rfv}]{%
-        \includegraphics[width=0.48\textwidth]{results/extended/exp3/analysis/figures/network_rfv_by_population.pdf}%
+    \subfloat[Recovery-flood bytes per run.\label{fig:ext_producers_network_rfv}]{%
+        \includegraphics[width=0.48\columnwidth]{results/extended/exp3/analysis/figures/network_rfv_by_population.pdf}%
     }
     \hfill
-    \subfloat[Network-wide NLSR control rate per run.\label{fig:ext_producers_nlsr}]{%
-        \includegraphics[width=0.48\textwidth]{results/extended/exp3/analysis/figures/nlsr_control_rate_by_population.pdf}%
+    \subfloat[NLSR control rate per run.\label{fig:ext_producers_nlsr}]{%
+        \includegraphics[width=0.48\columnwidth]{results/extended/exp3/analysis/figures/nlsr_control_rate_by_population.pdf}%
     }
     \caption{Run-level network overhead across producer populations}
     \label{fig:ext_producers_overhead}
-\end{figure*}
+\end{figure}
 
 % ==============================================================================
 

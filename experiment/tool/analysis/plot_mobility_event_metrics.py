@@ -95,8 +95,12 @@ BASELINE_COMPACT_FIGSIZE = (6.2 * 0.30 / 0.48, 4.2 * 0.30 / 0.48)
 # while the panels are shorter.
 SERVICE_PAIR_FIGSIZE = (6.2 * 0.41 / 0.48, 4.2 * 0.41 / 0.48)
 
-# Section IV-D panels are included at 0.40\textwidth across a figure*.
-OVERHEAD_PAIR_FIGSIZE = (6.2 * 0.40 / 0.48, 4.2 * 0.40 / 0.48)
+# Figure 7 is one IEEE conference column (252 pt). The two panels sit side by
+# side at about 54:42 of that width, matching the LaTeX include widths.
+COLUMN_IN = 252 / 72.27
+OVERHEAD_ROW_HEIGHT = 1.78
+OVERHEAD_RFV_FIGSIZE = (COLUMN_IN * 0.54, OVERHEAD_ROW_HEIGHT)
+OVERHEAD_NLSR_FIGSIZE = (COLUMN_IN * 0.42, OVERHEAD_ROW_HEIGHT)
 
 
 def draw_boxes(
@@ -118,7 +122,7 @@ def draw_boxes(
     if service_pair:
         figsize = SERVICE_PAIR_FIGSIZE
     elif column_pair:
-        figsize = OVERHEAD_PAIR_FIGSIZE
+        figsize = OVERHEAD_NLSR_FIGSIZE
     elif compact:
         figsize = BASELINE_COMPACT_FIGSIZE
     else:
@@ -144,7 +148,7 @@ def draw_boxes(
         total = event_counts[index] if event_counts is not None else len(values)
         # Compact panels keep the category only. The event count and the
         # right-censor explanation belong in the figure caption.
-        text = label if compact else f"{label}\nn={total}"
+        text = label if compact or column_pair else f"{label}\nn={total}"
         marks = list(censor_marks[index]) if censor_marks is not None else []
         if marks and not compact:
             text += f"\n{len(marks)} {censor_note}"
@@ -162,8 +166,13 @@ def draw_boxes(
             visible.extend(marks)
         visible.extend(values)
         tick_labels.append(text)
-    ax.set_xticklabels(tick_labels)
-    ax.set_ylabel(ylabel)
+    if column_pair:
+        ax.set_xticklabels(tick_labels, fontsize=6.5)
+        ax.tick_params(labelsize=6.5)
+        ax.set_ylabel("B/s", fontsize=7)
+    else:
+        ax.set_xticklabels(tick_labels)
+        ax.set_ylabel(ylabel)
     if log_y:
         low, high = positive_log_bounds(visible)
         if low <= 0.0 or high <= 0.0:
@@ -177,16 +186,19 @@ def draw_boxes(
             ax.set_ylim(0, max(visible) * 1.08)
         else:
             ax.set_ylim(bottom=0)
+        if column_pair:
+            low, high = ax.get_ylim()
+            ax.set_ylim(0.0, high + (high - low) * 0.18)
     ax.grid(True, axis="y", linestyle="--", alpha=0.6)
     if column_pair and drawn["medians"] and drawn["means"]:
         from matplotlib.lines import Line2D
         median_colour = drawn["medians"][0].get_color()
         handles = [
-            Line2D([0], [0], color=median_colour, linewidth=1.5, label="Median"),
-            Line2D([0], [0], marker="D", color="black", linestyle="None", markersize=4.5, label="Mean"),
+            Line2D([0], [0], color=median_colour, linewidth=1.2, label="Median"),
+            Line2D([0], [0], marker="D", color="black", linestyle="None", markersize=3.5, label="Mean"),
         ]
-        ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2, frameon=False, fontsize=8)
-        fig.subplots_adjust(left=0.16, right=0.98, bottom=0.28, top=0.97)
+        ax.legend(handles=handles, loc="upper right", frameon=False, fontsize=6, borderpad=0.1, handlelength=1.2, handletextpad=0.25)
+        fig.subplots_adjust(left=0.36, right=0.98, bottom=0.16, top=0.96)
     elif censor_labeled:
         ax.legend(loc="best")
         fig.tight_layout()
@@ -258,10 +270,12 @@ def draw_recovery_flooding_volume(rows: Sequence[Dict[str, str]], path: str, col
     layout = recovery_flood_layout(rows)
     median_kb = layout.median_bytes / 1000.0
     mean_kb = layout.mean_bytes / 1000.0
-    fig, ax = plt.subplots(figsize=OVERHEAD_PAIR_FIGSIZE if column_pair else (6.2, 4.2))
-    ax.scatter(layout.x, layout.y_kb, s=28, color="C0", alpha=0.65, zorder=3, linewidths=0)
-    ax.axhline(median_kb, color="black", linestyle="-", linewidth=1.0, zorder=2, label=f"Median: {median_kb:.3f} kB")
-    ax.axhline(mean_kb, color="black", linestyle="--", linewidth=1.0, zorder=2, label=f"Mean: {mean_kb:.3f} kB")
+    fig, ax = plt.subplots(figsize=OVERHEAD_RFV_FIGSIZE if column_pair else (6.2, 4.2))
+    ax.scatter(layout.x, layout.y_kb, s=12 if column_pair else 28, color="C0", alpha=0.7, zorder=3, linewidths=0)
+    median_label = f"Median {median_kb:.3f}" if column_pair else f"Median: {median_kb:.3f} kB"
+    mean_label = f"Mean {mean_kb:.3f}" if column_pair else f"Mean: {mean_kb:.3f} kB"
+    ax.axhline(median_kb, color="black", linestyle="-", linewidth=1.0, zorder=2, label=median_label)
+    ax.axhline(mean_kb, color="black", linestyle="--", linewidth=1.0, zorder=2, label=mean_label)
     centers = list(range(1, len(layout.labels) + 1))
     ax.set_xticks(centers)
     ax.set_xticklabels(layout.labels)
@@ -272,19 +286,21 @@ def draw_recovery_flooding_volume(rows: Sequence[Dict[str, str]], path: str, col
     upper = max(bounds)
     span = upper - lower
     margin = span * 0.08 if span > 0.0 else max(abs(upper) * 0.08, 0.05)
-    ax.set_ylim(lower - margin, upper + margin)
-    # The full ylabel is longer than the column canvas. The subcaption names
-    # the metric; the axis keeps the unit. The legend sits below the axes.
+    ax.set_ylim(lower - margin, upper + margin * (2.4 if column_pair else 1.0))
+    # The subcaption names the metric. The axis keeps the unit, and the
+    # legend states the median and mean inside the upper margin.
     if column_pair:
-        ax.set_ylabel("kB per hand-off")
+        ax.set_ylabel("kB", fontsize=7)
+        ax.tick_params(labelsize=6.5)
         ax.legend(
-            loc="upper center",
-            bbox_to_anchor=(0.5, -0.16),
-            ncol=2,
+            loc="upper left",
             frameon=False,
-            fontsize=8,
+            fontsize=6,
+            handlelength=1.4,
+            borderpad=0.15,
+            labelspacing=0.15,
         )
-        fig.subplots_adjust(left=0.14, right=0.98, bottom=0.20, top=0.97)
+        fig.subplots_adjust(left=0.22, right=0.98, bottom=0.16, top=0.97)
     else:
         ax.set_ylabel("Recovery flooding volume (kB per handoff)")
         ax.legend(loc="center", bbox_to_anchor=(0.5, 0.70), ncol=2, frameon=True, fontsize=8)

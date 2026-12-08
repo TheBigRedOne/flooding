@@ -320,7 +320,7 @@ def _metric_figure(
     recovered_only: bool,
     ylabel: str,
 ) -> plt.Figure:
-    fig, ax = plt.subplots(figsize=(3.55, 2.70))
+    fig, ax = plt.subplots(figsize=(252 / 72.27 * 0.48, 1.82))
     _boxes(ax, series, list(range(len(series))))
     for position, boundaries in enumerate(censored):
         if not boundaries:
@@ -329,17 +329,19 @@ def _metric_figure(
             [position] * len(boundaries), boundaries,
             marker="x", c="0.35", s=18, zorder=5, label=None,
         )
-    labels = [label.replace(" ", "\n") for label, _configuration, _source, _pattern in CONFIGS]
+    # Half a column cannot carry "N=2 Shared". The caption defines these labels.
+    labels = ("1", "2S", "2D", "4S", "4D")
     ax.set_xticks(list(range(len(labels))))
     ax.set_xticklabels(labels, fontsize=7)
-    ax.set_xlim(-0.6, len(labels) - 0.4)
-    ax.set_ylabel(ylabel, fontsize=8)
+    ax.set_xlim(-0.55, len(labels) - 0.45)
+    ax.set_ylabel(ylabel, fontsize=7)
     highest = max(max(values) for values in series if values)
     if any(censored):
         highest = max(highest, max(max(values) for values in censored if values))
     ax.set_ylim(0.0, highest * 1.18)
     _style(ax)
-    fig.subplots_adjust(left=0.24, right=0.98, bottom=0.24, top=0.98)
+    ax.tick_params(labelsize=6.5)
+    fig.subplots_adjust(left=0.24, right=0.98, bottom=0.16, top=0.96)
     if path:
         parent = os.path.dirname(path)
         if parent:
@@ -394,31 +396,30 @@ def _clf_figure(path: str, labels: Sequence[str], series: Sequence[Sequence[floa
             positions.append(cursor)
             cursor += 1.0
         cursor += CLUSTER_GAP
-    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.90), sharex=True)
-    _boxes(axes[0], series, positions, median_lw=2.4)
+    fig, axes = plt.subplots(2, 1, figsize=(252 / 72.27, 4.45), sharex=True)
+    _boxes(axes[0], series, positions, median_lw=2.0)
     axes[0].set_ylim(*full)
-    rng_positions = []
     for position, values in zip(positions, series):
         median = statistics.median(values)
         span = max(len(values) - 1, 1)
         xs = [position + (index - (len(values) - 1) / 2.0) / span * 0.36 for index in range(len(values))]
-        axes[1].scatter(xs, values, s=8, c="black", alpha=0.65, linewidths=0, zorder=2)
-        axes[1].plot([position - 0.22, position + 0.22], [median, median], color="C1", linewidth=1.5, zorder=3)
-        rng_positions.append(xs)
+        axes[1].scatter(xs, values, s=6, c="black", alpha=0.7, linewidths=0, zorder=2)
+        axes[1].plot([position - 0.22, position + 0.22], [median, median], color="C1", linewidth=1.4, zorder=3)
     axes[1].set_ylim(*zoom)
-    for ax, title in zip(axes, ("All observations", "Low-range view")):
-        ax.set_xticks(positions)
-        ax.set_xticklabels(list(labels), fontsize=7)
+    for ax, title in zip(axes, ("(a) All observations", "(b) Low-range view")):
         ax.set_xlim(-0.7, positions[-1] + 0.7)
-        ax.set_title(title, fontsize=9)
+        ax.set_title(title, loc="left", fontsize=8, pad=2)
+        ax.set_ylabel("CLF", fontsize=8)
         _style(ax)
-        for center, label in centers:
-            ax.text(
-                center, -0.13, label.replace(" ", "\n"),
-                transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=7, clip_on=False,
-            )
-    axes[0].set_ylabel("Content loss fraction", fontsize=8)
-    fig.subplots_adjust(left=0.08, right=0.99, bottom=0.18, top=0.90, wspace=0.22)
+    axes[0].tick_params(labelbottom=False)
+    axes[1].set_xticks(positions)
+    axes[1].set_xticklabels(list(labels), fontsize=6)
+    for center, label in centers:
+        axes[1].text(
+            center, -0.16, label.replace(" ", "\n"),
+            transform=axes[1].get_xaxis_transform(), ha="center", va="top", fontsize=6, clip_on=False,
+        )
+    fig.subplots_adjust(left=0.16, right=0.98, bottom=0.14, top=0.96, hspace=0.28)
     if path:
         parent = os.path.dirname(path)
         if parent:
@@ -648,7 +649,7 @@ def write_outputs(directory: Path, tables: Mapping[str, object]) -> None:
         grouped,
         "recovery_flood_bytes",
         False,
-        "Bytes per hand-off",
+        "Bytes",
     )
     _metric_figure(
         str(directory / "srt_shared_vs_distinct.pdf"),
@@ -657,7 +658,7 @@ def write_outputs(directory: Path, tables: Mapping[str, object]) -> None:
         grouped,
         "service_recovery_time_ms",
         True,
-        "SRT (ms)",
+        "ms",
     )
     if not isinstance(tables["shared_consumer"], list) or not isinstance(tables["distinct_consumer"], list):
         raise ComparisonDataError("consumer tables must be row lists")

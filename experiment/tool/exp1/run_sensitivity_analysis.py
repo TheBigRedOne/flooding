@@ -581,27 +581,41 @@ def plot_production_figure(path: Path, study: str, rows: Sequence[Mapping[str, o
     import matplotlib.pyplot as plt
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    figure, axes = plt.subplots(1, 3, figsize=(9.6, 3.4))
+    # Double-column figure* at \textwidth. Height is kept near the Figure 6 row.
+    figure, axes = plt.subplots(1, 3, figsize=(7.14, 1.72))
     log_x = study == "verification-timeout"
     letters = "abc"
-    timeout_ylabels = (
-        "Topology update\nlatency (ms)",
-        "Service-path FIB\nconvergence (ms)",
-        "Network-wide FIB\nconvergence (ms)",
-    )
-    for index, (axis, letter, (field, title)) in enumerate(zip(axes, letters, PAPER_PANELS[study])):
-        panel_title = f"({letter})" if study == "verification-timeout" else f"({letter}) {title}"
+    panel_ylabels = {
+        "sync-delay": (
+            "LSA lead (ms)",
+            "Service-path\nFIB (ms)",
+            "Network-wide\nFIB (ms)",
+        ),
+        "verification-timeout": (
+            "Topology update\nlatency (ms)",
+            "Service-path FIB\nconvergence (ms)",
+            "Network-wide FIB\nconvergence (ms)",
+        ),
+    }
+    for index, (axis, letter, (field, _title)) in enumerate(zip(axes, letters, PAPER_PANELS[study])):
         _draw_parameter_panel(
-            axis, rows, STUDIES[study], field, panel_title, PAPER_XLABEL[study], log_x,
+            axis, rows, STUDIES[study], field, f"({letter})", PAPER_XLABEL[study], log_x,
         )
-        if study == "verification-timeout":
-            axis.set_ylabel(timeout_ylabels[index], fontsize=8)
+        axis.set_title(f"({letter})", loc="left", fontsize=8, pad=1)
+        axis.set_ylabel(panel_ylabels[study][index], fontsize=7)
+        axis.set_xlabel(PAPER_XLABEL[study], fontsize=6.5)
+        axis.tick_params(labelsize=7)
+        axis.xaxis.labelpad = 1
+        axis.yaxis.labelpad = 1
+        low, high = axis.get_ylim()
+        axis.set_ylim(low, high + (high - low) * 0.08)
     handles, labels = axes[0].get_legend_handles_labels()
     if handles:
-        figure.legend(handles, labels, loc="upper center", ncol=2, frameon=False, fontsize=8)
-        figure.tight_layout(rect=(0, 0, 1, 0.92))
-    else:
-        figure.tight_layout()
+        figure.legend(
+            handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.01),
+            ncol=2, frameon=False, fontsize=7, borderaxespad=0.0, columnspacing=1.0,
+        )
+    figure.subplots_adjust(left=0.075, right=0.995, bottom=0.27, top=0.76, wspace=0.42)
     figure.savefig(path)
     plt.close(figure)
 
