@@ -279,9 +279,15 @@ def _draw_run_population(comparison: Sequence[Mapping[str, str]], value_key: str
     lowest = min(observed)
     floor = 0.0 if lowest >= 0.0 else lowest * 1.12
     axis.set_ylim(floor, highest * 1.22)
-    if highest >= 10000:
-        axis.ticklabel_format(axis="y", style="sci", scilimits=(0, 0), useMathText=True)
-    figure.subplots_adjust(left=0.32, right=0.97, bottom=0.16, top=0.86)
+    if filename == "network_rfv_by_population.pdf":
+        from matplotlib.ticker import FixedLocator, FuncFormatter
+        axis.set_ylabel("kB/run", fontsize=7)
+        axis.yaxis.set_major_locator(FixedLocator((0, 50_000, 100_000, 150_000, 200_000)))
+        axis.yaxis.set_major_formatter(FuncFormatter(lambda value, _pos: f"{value / 1000:g}"))
+        axis.yaxis.get_offset_text().set_visible(False)
+        figure.subplots_adjust(left=0.28, right=0.97, bottom=0.16, top=0.96)
+    else:
+        figure.subplots_adjust(left=0.32, right=0.97, bottom=0.16, top=0.86)
     path = figure_dir / filename
     _save(figure, path, tight=False)
     return path

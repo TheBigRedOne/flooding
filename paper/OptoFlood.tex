@@ -368,13 +368,15 @@ The median NLSR control rate is approximately 1.20~kB/s under G0 and 1.13~kB/s u
 
 \begin{figure}[t]
     \centering
-    \subfloat[Recovery flooding volume]{%
-        \includegraphics[width=0.54\columnwidth]{solution_recovery_flooding_volume.pdf}%
-        \label{fig:solution_recovery_flooding_volume}}
-    \hfill
-    \subfloat[NLSR control rate]{%
-        \includegraphics[width=0.42\columnwidth]{solution_nlsr_control_rate.pdf}%
-        \label{fig:solution_nlsr_control_rate}}
+    \makebox[\columnwidth][c]{%
+        \subfloat[Recovery flooding volume]{%
+            \includegraphics[width=0.49\columnwidth]{solution_recovery_flooding_volume.pdf}%
+            \label{fig:solution_recovery_flooding_volume}}%
+        \hspace{0.03\columnwidth}%
+        \subfloat[NLSR control rate]{%
+            \includegraphics[width=0.38\columnwidth]{solution_nlsr_control_rate.pdf}%
+            \label{fig:solution_nlsr_control_rate}}%
+    }
     \caption{Recovery and control overhead. (a)~Each point is one OptoFlood hand-off. The solid and dashed lines are the median and mean of all 40 hand-offs; they differ by less than 0.01~kB and the legend states both values. (b)~Box plots of the network-wide NLSR control rate. The median line and mean marker are identified in the panel.}
     \label{fig:solution_overhead}
 \end{figure}
@@ -427,12 +429,14 @@ Figure~\ref{fig:ext_consumers} shows network-wide Recovery Flooding Volume per h
 
 \begin{figure}[t]
     \centering
-    \subfloat[Recovery flooding volume.\label{fig:ext_consumers}]{%
-        \includegraphics[width=0.48\columnwidth]{results/extended/exp2/comparison/rfv_shared_vs_distinct.pdf}%
-    }
-    \hfill
-    \subfloat[Service recovery time.\label{fig:ext_consumers_srt}]{%
-        \includegraphics[width=0.48\columnwidth]{results/extended/exp2/comparison/srt_shared_vs_distinct.pdf}%
+    \makebox[\columnwidth][c]{%
+        \subfloat[Recovery flooding volume.\label{fig:ext_consumers}]{%
+            \includegraphics[width=0.43\columnwidth]{results/extended/exp2/comparison/rfv_shared_vs_distinct.pdf}%
+        }%
+        \hspace{0.03\columnwidth}%
+        \subfloat[Service recovery time.\label{fig:ext_consumers_srt}]{%
+            \includegraphics[width=0.43\columnwidth]{results/extended/exp2/comparison/srt_shared_vs_distinct.pdf}%
+        }%
     }
     \caption{Network-wide recovery flooding volume per hand-off and network-level service recovery time. Boxes show the event-level distribution; run medians are not marked. Labels 1, 2S, 2D, 4S and 4D denote \(N=1\), \(N=2\) Shared, \(N=2\) Distinct, \(N=4\) Shared and \(N=4\) Distinct.}
 \end{figure}
@@ -466,33 +470,35 @@ Figure~\ref{fig:ext_producers_overhead} reports network-wide recovery flooding a
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=\columnwidth]{results/extended/exp3/paper-figures/srt_by_producer.pdf}
+    \includegraphics[width=0.90\columnwidth]{results/extended/exp3/paper-figures/srt_by_producer.pdf}
     \caption{Service Recovery Time by producer for recovered hand-offs. Each box is one producer. Groups are \(P=1\), \(P=2\) and \(P=4\); numerals identify the producer within a group. Points beyond the whiskers are outliers.}
     \label{fig:ext_producers_srt}
 \end{figure}
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=\columnwidth]{results/extended/exp3/analysis/figures/clf_by_population.pdf}
+    \includegraphics[width=0.90\columnwidth]{results/extended/exp3/analysis/figures/clf_by_population.pdf}
     \caption{Content Loss Fraction of paired consumers across producer populations. Each box is one consumer. Groups are \(P=1\), \(P=2\) and \(P=4\); points beyond the whiskers are outliers.}
     \label{fig:ext_producers_clf}
 \end{figure}
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=\columnwidth]{results/extended/exp3/paper-figures/prefix_rfv_by_population.pdf}
+    \includegraphics[width=0.90\columnwidth]{results/extended/exp3/paper-figures/prefix_rfv_by_population.pdf}
     \caption{Per-handoff prefix recovery flooding. (a)~Prefix recovery volume. (b)~Sender-egress recovery transmissions.}
     \label{fig:ext_producers_rfv}
 \end{figure}
 
 \begin{figure}[t]
     \centering
-    \subfloat[Recovery-flood bytes per run.\label{fig:ext_producers_network_rfv}]{%
-        \includegraphics[width=0.48\columnwidth]{results/extended/exp3/analysis/figures/network_rfv_by_population.pdf}%
-    }
-    \hfill
-    \subfloat[NLSR control rate per run.\label{fig:ext_producers_nlsr}]{%
-        \includegraphics[width=0.48\columnwidth]{results/extended/exp3/analysis/figures/nlsr_control_rate_by_population.pdf}%
+    \makebox[\columnwidth][c]{%
+        \subfloat[Recovery-flood bytes per run.\label{fig:ext_producers_network_rfv}]{%
+            \includegraphics[width=0.43\columnwidth]{results/extended/exp3/analysis/figures/network_rfv_by_population.pdf}%
+        }%
+        \hspace{0.03\columnwidth}%
+        \subfloat[NLSR control rate per run.\label{fig:ext_producers_nlsr}]{%
+            \includegraphics[width=0.43\columnwidth]{results/extended/exp3/analysis/figures/nlsr_control_rate_by_population.pdf}%
+        }%
     }
     \caption{Run-level network overhead across producer populations}
     \label{fig:ext_producers_overhead}
