@@ -252,7 +252,7 @@ def draw_clf_by_population(events: Sequence[Mapping[str, str]], figure_dir: Path
             values,
             [_CONSUMER_LABEL[name] for name in consumers],
         ))
-    figure, axis = plt.subplots(figsize=(252 / 72.27, 2.25))
+    figure, axis = plt.subplots(figsize=(252 / 72.27, 2.10))
     _grouped_population_boxes(axis, groups)
     axis.set_ylabel("CLF", fontsize=7)
     figure.subplots_adjust(left=0.16, right=0.98, bottom=0.18, top=0.96)
@@ -285,9 +285,9 @@ def _draw_run_population(comparison: Sequence[Mapping[str, str]], value_key: str
         axis.yaxis.set_major_locator(FixedLocator((0, 50_000, 100_000, 150_000, 200_000)))
         axis.yaxis.set_major_formatter(FuncFormatter(lambda value, _pos: f"{value / 1000:g}"))
         axis.yaxis.get_offset_text().set_visible(False)
-        figure.subplots_adjust(left=0.28, right=0.97, bottom=0.16, top=0.96)
+        figure.subplots_adjust(left=0.27, right=0.97, bottom=0.16, top=0.96)
     else:
-        figure.subplots_adjust(left=0.32, right=0.97, bottom=0.16, top=0.86)
+        figure.subplots_adjust(left=0.30, right=0.97, bottom=0.16, top=0.86)
     path = figure_dir / filename
     _save(figure, path, tight=False)
     return path
@@ -597,7 +597,7 @@ def draw_srt_by_producer(handoffs: Sequence[Mapping[str, str]], figure_dir: Path
             values.append(selected)
             labels.append(producer.removeprefix("producer"))
         groups.append((_POPULATION_LABEL[population], values, labels))
-    figure, axis = plt.subplots(figsize=(252 / 72.27, 2.20))
+    figure, axis = plt.subplots(figsize=(252 / 72.27, 2.00))
     _grouped_population_boxes(axis, groups)
     axis.set_ylim(lower, upper)
     axis.set_ylabel("SRT (ms)", fontsize=7)
@@ -666,7 +666,7 @@ def draw_prefix_rfv_by_population(handoffs: Sequence[Mapping[str, str]], figure_
         axis.set_xticks(list(range(len(POPULATIONS))))
         axis.set_xticklabels(("P=1", "P=2", "P=4"))
     path = figure_dir / "prefix_rfv_by_population.pdf"
-    figure.subplots_adjust(left=0.18, right=0.99, bottom=0.16, top=0.88, wspace=0.48)
+    figure.subplots_adjust(left=0.16, right=0.99, bottom=0.16, top=0.88, wspace=0.48)
     _save(figure, path, tight=False)
     return path
 

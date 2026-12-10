@@ -1341,7 +1341,7 @@ def write_summary(
 # The three Section IV-C panels share one row at about 0.31\textwidth.
 # Width follows the old 7.2 in / 0.72\textwidth scale so type stays readable.
 # A little extra height holds the two-line OptoFlood label.
-ROUTING_ROW_FIGSIZE = (7.2 * 0.31 / 0.72, 4.4 * 0.31 / 0.72 + 0.28)
+ROUTING_ROW_FIGSIZE = (7.2 * 0.31 / 0.72, 2.00)
 
 
 def _draw_log_boxes(axis, labels, data, totals, censor_marks, ylabel: str, compact: bool = False) -> None:

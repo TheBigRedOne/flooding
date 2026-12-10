@@ -396,7 +396,7 @@ def _clf_figure(path: str, labels: Sequence[str], series: Sequence[Sequence[floa
             positions.append(cursor)
             cursor += 1.0
         cursor += CLUSTER_GAP
-    fig, axes = plt.subplots(2, 1, figsize=(252 / 72.27, 4.45), sharex=True)
+    fig, axes = plt.subplots(2, 1, figsize=(252 / 72.27, 4.10), sharex=True)
     _boxes(axes[0], series, positions, median_lw=2.0)
     axes[0].set_ylim(*full)
     for position, values in zip(positions, series):

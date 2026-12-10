@@ -88,7 +88,7 @@ def groups_for(rows: Sequence[Dict[str, str]], labels: Sequence[str], field: str
 # Baseline Figure 4 is included at 0.30\textwidth; the generic canvas is sized
 # for 0.48\textwidth. Shrink only that canvas so Matplotlib point sizes keep
 # approximately the same size on the page.
-BASELINE_COMPACT_FIGSIZE = (6.2 * 0.30 / 0.48, 4.2 * 0.30 / 0.48)
+BASELINE_COMPACT_FIGSIZE = (6.2 * 0.30 / 0.48, 2.40)
 
 # Section IV-B panels are included at 0.41\textwidth. The canvas follows that
 # ratio from the 0.48\textwidth / 6.2 in design so on-page type stays similar
