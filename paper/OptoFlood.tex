@@ -116,7 +116,7 @@ NDN packet delivery relies on the interaction between the data plane and the con
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=1\linewidth]{NDN_Packets_Processing_Flow.pdf}
+    \includegraphics[width=0.8\columnwidth]{NDN_Packets_Processing_Flow.pdf}
     \caption{NDN Packets Processing Flow \csp{text in this figure is too small}}
     \label{fig:NDN Packets Processing Flow}
 \end{figure}
@@ -138,7 +138,7 @@ NLSR uses PSync \cite{zhang:2017:psync} to synchronise information about availab
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=1\linewidth]{NDN_Producer_Mobility_Problem.pdf}
+    \includegraphics[width=0.8\columnwidth]{NDN_Producer_Mobility_Problem.pdf}
 	\caption{NDN Producer Mobility Problem \ryo{should this not be side-by-side with the solution Fig.\ref{fig:NDN Producer Mobility Problem Solution}?} \csp{text in this figure is too small}}
     \label{fig:NDN Producer Mobility Problem}
 \end{figure}
@@ -180,7 +180,7 @@ To demonstrate this, we measure service recovery, content loss, routing converge
 
 \begin{figure}
     \centering
-    \includegraphics[width=1\linewidth]{Topology.pdf}
+    \includegraphics[width=\columnwidth]{Topology.pdf}
 	\caption{Experiment topology used in the mobility evaluation.\ryo{this diagram needs to be designed for this size. i.e. text and lines needs to be bigger and thicker.}}
     \label{exp_topo}
 \end{figure}
@@ -219,7 +219,7 @@ OptoFlood addresses the producer-mobility issues described in Section~\ref{sec:p
 
 \begin{figure}
     \centering
-    \includegraphics[width=1\linewidth]{NDN_Producer_Mobility_Problem_Solution.pdf}
+    \includegraphics[width=0.8\columnwidth]{NDN_Producer_Mobility_Problem_Solution.pdf}
     \caption{NDN Producer Mobility Problem Solution}
     \label{fig:NDN Producer Mobility Problem Solution}
 \end{figure}
@@ -348,15 +348,15 @@ Network-wide FIB convergence requires correct forwarding state at every affected
 \begin{figure*}[t]
     \centering
     \subfloat[Topology update]{%
-        \includegraphics[width=0.31\textwidth]{routing_topology_update_latency.pdf}%
+        \includegraphics[width=0.3\textwidth]{routing_topology_update_latency.pdf}%
         \label{fig:routing_topology_update}}
     \hfill
     \subfloat[Service-path FIB convergence]{%
-        \includegraphics[width=0.31\textwidth]{routing_service_path_fib_convergence.pdf}%
+        \includegraphics[width=0.3\textwidth]{routing_service_path_fib_convergence.pdf}%
         \label{fig:routing_service_path_fib_convergence}}
     \hfill
     \subfloat[Network-wide FIB convergence]{%
-        \includegraphics[width=0.31\textwidth]{routing_network_fib_convergence.pdf}%
+        \includegraphics[width=0.3\textwidth]{routing_network_fib_convergence.pdf}%
         \label{fig:routing_network_fib_convergence}}
     \caption{Routing behaviour after producer hand-off for G0--G4 and OptoFlood}
     \label{fig:routing_convergence}
@@ -400,8 +400,8 @@ Increasing the publication delay extends the interval during which service-path 
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=\textwidth]{results/extended/exp1/exp1_sync_delay_sensitivity.pdf}
-    \caption{Sensitivity to SPRC Sync-publication delay}
+    \includegraphics[width=0.8\textwidth]{results/extended/exp1/exp1_sync_delay_sensitivity.pdf}
+    \caption{Sensitivity to SPRC Sync-publication delay \todo{These need to be subfigures}}
     \label{fig:ext_sync_delay}
 \end{figure*}
 
@@ -414,8 +414,8 @@ The new attachment becomes REACHABLE within approximately 36--38ms across the te
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=\textwidth]{results/extended/exp1/exp1_verification_timeout_sensitivity.pdf}
-    \caption{Sensitivity to EDRC verification timeout}
+    \includegraphics[width=0.8\textwidth]{results/extended/exp1/exp1_verification_timeout_sensitivity.pdf}
+    \caption{Sensitivity to EDRC verification timeout \todo{These need to be subfigures}}
     \label{fig:ext_verification_timeout}
 \end{figure*}
 
@@ -453,7 +453,7 @@ Figure~\ref{fig:ext_consumers_clf} shows per-consumer CLF, including the full ob
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=\columnwidth]{results/extended/exp2/comparison/clf_shared_vs_distinct.pdf}
+    \includegraphics[width=0.8\columnwidth]{results/extended/exp2/comparison/clf_shared_vs_distinct.pdf}
     \caption{Per-consumer Content Loss Fraction. (a)~Box plots of all observations; points beyond the whiskers are outliers. (b)~Low-range view. Each dot in (b) represents one consumer's Content Loss Fraction during one hand-off.}
     \label{fig:ext_consumers_clf}
 \end{figure}
@@ -474,21 +474,21 @@ Figure~\ref{fig:ext_producers_overhead} reports network-wide recovery flooding a
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.90\columnwidth]{results/extended/exp3/paper-figures/srt_by_producer.pdf}
+    \includegraphics[width=0.80\columnwidth]{results/extended/exp3/paper-figures/srt_by_producer.pdf}
     \caption{Service Recovery Time by producer for recovered hand-offs. Each box is one producer. Groups are \(P=1\), \(P=2\) and \(P=4\); numerals identify the producer within a group. Points beyond the whiskers are outliers.}
     \label{fig:ext_producers_srt}
 \end{figure}
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.90\columnwidth]{results/extended/exp3/analysis/figures/clf_by_population.pdf}
+    \includegraphics[width=0.80\columnwidth]{results/extended/exp3/analysis/figures/clf_by_population.pdf}
     \caption{Content Loss Fraction of paired consumers across producer populations. Each box is one consumer. Groups are \(P=1\), \(P=2\) and \(P=4\); points beyond the whiskers are outliers.}
     \label{fig:ext_producers_clf}
 \end{figure}
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.90\columnwidth]{results/extended/exp3/paper-figures/prefix_rfv_by_population.pdf}
+    \includegraphics[width=0.80\columnwidth]{results/extended/exp3/paper-figures/prefix_rfv_by_population.pdf}
     \caption{Per-handoff prefix recovery flooding. (a)~Prefix recovery volume. (b)~Sender-egress recovery transmissions.}
     \label{fig:ext_producers_rfv}
 \end{figure}
@@ -504,7 +504,7 @@ Figure~\ref{fig:ext_producers_overhead} reports network-wide recovery flooding a
             \includegraphics[width=0.43\columnwidth]{results/extended/exp3/analysis/figures/nlsr_control_rate_by_population.pdf}%
         }%
     }
-    \caption{Run-level network overhead across producer populations}
+    \caption{Run-level network overhead across producer populations \todo{align figure height}}
     \label{fig:ext_producers_overhead}
 \end{figure}
 
