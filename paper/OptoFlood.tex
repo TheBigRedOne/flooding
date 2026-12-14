@@ -11,6 +11,8 @@
 \usepackage{booktabs}
 \usepackage{url}
 \usepackage{hyperref}
+\usepackage{balance}
+
 \newcommand{\todo}[1]{\textbf{\textcolor{red}{To do: #1}}}
 \newcommand{\csp}[1]{\textbf{\textcolor{purple}{CSP: #1}}}
 \newcommand{\ryo}[1]{\textbf{\textcolor{teal}{RY: #1}}}
@@ -96,7 +98,7 @@ Under the default NLSR configuration, denoted as G0, native NDN routing has a me
 OptoFlood can therefore be seen to sigificantly reduce recovery times after a producer mobility event.
 
 % Paragraph 5: Roadmap.
-We structure the remainder of this paper as follows. Section II describes NDN forwarding and routing and characterises the producer-mobility problem, including baseline routing-convergence behaviour. Section III presents the OptoFlood design and its three complementary mechanisms for service recovery and routing convergence. Section IV describes the experimental methodology and evaluation of OptoFlood. Section V discusses related work. Finally, Section VI concludes the paper.
+We structure the remainder of this paper as follows. Section II describes NDN forwarding and routing and characterises the producer-mobility problem, including baseline routing-convergence behaviour. Section III presents the OptoFlood design and its three complementary mechanisms for service recovery and routing convergence. Section IV describes the experimental methodology and evaluation of OptoFlood. Section V discusses related work. Finally, Section VI concludes.
 
 % ==============================================================================
 
@@ -541,7 +543,7 @@ The extended evaluation examined routing-control parameters, multiple consumers,
 This work was supported in part by Rakuten Mobile.
 
 % ==============================================================================
-
+\balance
 \bibliographystyle{IEEEtran}
 \bibliography{paper/OptoFlood}
 \end{document}
