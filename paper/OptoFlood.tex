@@ -229,9 +229,9 @@ OptoFlood addresses the producer-mobility issues described in Section~\ref{sec:p
 \subsection{Immediate Service Recovery}
 \label{sec:design:isr}
 
-Immediate Service Recovery separates endpoint mobility control from forwarding-plane recovery. \todo{Recast this subsection towards NDN protocol changes, with less implementation-specific discussion of the OptoFlood daemon.} The live-stream applications contain no OptoFlood-specific mobility logic, while a standalone OptoFlood daemon runs at the producer and consumer endpoints. The producer-side daemon detects attachment changes and triggers recovery, while the consumer-side daemon maintains the Guard Interest described below. The forwarding actions themselves are implemented in OptoFlood extensions to NFD, which process recovery Data and maintain temporary forwarding state.
+Immediate Service Recovery extends NDN forwarding to restore packet delivery after producer movement. Some Interest packets received before a hand-off may remain pending when the producer changes attachment. Data generated after the hand-off in response to these Interests is marked as recovery Data and carries the current mobility generation. Recovery Data can restore pending exchanges and establish temporary forwarding directions for subsequent Interests.
 
-When the producer changes its attachment point, the producer-side daemon detects the change and advances the mobility generation. It then arms the local NFD for the data prefix. Some Interest packets received before the move may still be pending when the attachment changes. Data packets subsequently generated for those requests are treated as recovery Data and carry the current mobility generation.
+In our implementation, a producer-side OptoFlood daemon detects attachment changes, advances the mobility generation, and enables recovery handling in the local NFD. A consumer-side daemon maintains the Guard Interests described below. The live-stream applications require no OptoFlood-specific mobility logic.
 
 The producer's NFD and subsequent relay forwarders apply FIB-guided recovery forwarding to mobility-marked Data packets, using eligible FIB next hops in the direction normally used for Interest forwarding. Recovery forwarding operates alongside PIT-based Data delivery, allowing matching PIT entries to return Data towards the requesting consumer.
 
@@ -244,7 +244,9 @@ When the FIB consistently selects the same forwarding direction as the active TF
 \subsection{Service-Prioritised Routing Convergence}
 \label{sec:design:sprc}
 
-During temporary recovery, \todo{Define or replace ``During temporary recovery''.} application traffic identifies the network branches carrying the affected service between the producer and its consumers. \todo{Clarify how application traffic reveals service-relevant network branches.} We refer to these as service-relevant branches. At each forwarder, OptoFlood records the interfaces leading towards consumers on these branches as ServiceBranch state for the data prefix. An interface is recorded when an application Interest packet arrives from that direction and is forwarded towards the producer using the TFIB. Returning application Data packets can identify the same interface through the corresponding PIT state. Guard traffic does not create ServiceBranch state because it is recovery-control traffic and does not represent application-service demand. The recorded interfaces identify where Service-Prioritised Routing Convergence makes updated routing information available first.
+After a producer changes its attachment point, a forwarder may use an active TFIB entry to forward Interests for the affected prefix towards the producer. The TFIB provides a temporary producer-facing next hop. ServiceBranch state instead records consumer-facing interfaces identified through application traffic. This state is established locally through traffic observations, rather than being created at every router immediately after a hand-off.
+
+When an application Interest arrives at a forwarder and is sent towards the producer through the TFIB, its incoming interface identifies a consumer-facing direction. OptoFlood records that interface as ServiceBranch state for the data prefix. Returning application Data can also identify consumer-facing interfaces through the corresponding PIT state when a TFIB entry covers the prefix. Guard Interest and Guard Data do not create ServiceBranch state because they represent recovery-control traffic rather than application-service demand. The recorded interfaces identify service-relevant branches towards consumers. SPRC uses them to prioritise the availability of updated Adj-LSAs along these branches.
 
 After NLSR generates and installs an updated Adj-LSA for its local adjacency state, OptoFlood sends an availability Interest to each active NLSR neighbour. An availability Interest is a one-hop control Interest that announces that a particular Adj-LSA version is available from the sender. Its name identifies the Adj-LSA origin, type, sequence number, and data-prefix context. The interface on which the Interest arrives identifies the neighbour from which that LSA version can be retrieved. The availability Interest is satisfied by an empty signed Data packet; it does not itself retrieve the Adj-LSA. The signed Adj-LSA remains the routing information used by NLSR.
 
@@ -517,13 +519,13 @@ Figure~\ref{fig:ext_producers_overhead} reports network-wide recovery flooding a
 
 \begin{figure}[t]
     \centering
-    \makebox[0.91\columnwidth][c]{%
+    \makebox[\columnwidth][c]{%
         \subfloat[Prefix recovery volume.\label{fig:ext_producers_rfv_bytes}]{%
-            \includegraphics[width=0.44\columnwidth]{results/extended/exp3/paper-figures/prefix_rfv_bytes_by_population.pdf}%
+            \includegraphics[width=0.47\columnwidth]{results/extended/exp3/paper-figures/prefix_rfv_bytes_by_population.pdf}%
         }%
-        \hspace{0.03\columnwidth}%
+        \hspace{0.02\columnwidth}%
         \subfloat[Transmissions.\label{fig:ext_producers_rfv_packets}]{%
-            \includegraphics[width=0.44\columnwidth]{results/extended/exp3/paper-figures/prefix_rfv_packets_by_population.pdf}%
+            \includegraphics[width=0.47\columnwidth]{results/extended/exp3/paper-figures/prefix_rfv_packets_by_population.pdf}%
         }%
     }
     \caption{Per-handoff prefix recovery flooding. (a)~Prefix recovery volume. (b)~Sender-egress recovery transmissions.}
