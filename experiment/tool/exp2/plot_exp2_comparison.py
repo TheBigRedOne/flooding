@@ -6,6 +6,7 @@ from __future__ import annotations
 import csv
 import os
 import statistics
+import sys
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
@@ -429,6 +430,71 @@ def _clf_figure(path: str, labels: Sequence[str], series: Sequence[Sequence[floa
     return fig
 
 
+def _clf_positions() -> List[float]:
+    """Category positions shared by the full-range and low-range CLF panels."""
+    positions: List[float] = []
+    cursor = 0.0
+    for _title, _source, identities in CLF_PANELS:
+        for _identity in identities:
+            positions.append(cursor)
+            cursor += 1.0
+        cursor += CLUSTER_GAP
+    return positions
+
+
+def draw_clf_panels(
+    directory: Path,
+    labels: Sequence[str],
+    series: Sequence[Sequence[float]],
+    centers: Sequence[Tuple[float, str]],
+) -> List[Path]:
+    """Write the two CLF views as separate PDFs with a shared x geometry.
+
+    Reads no files and writes no CSV. The caller supplies the existing series.
+    """
+    full, zoom = clf_limits(series)
+    positions = _clf_positions()
+    width = 252 / 72.27
+    x_right = positions[-1] + 0.7
+    directory.mkdir(parents=True, exist_ok=True)
+
+    figure, axis = plt.subplots(figsize=(width, 1.70))
+    _boxes(axis, series, positions, median_lw=2.0)
+    axis.set_ylim(*full)
+    axis.set_xlim(-0.7, x_right)
+    axis.set_ylabel("CLF", fontsize=8)
+    _style(axis)
+    axis.tick_params(bottom=False, labelbottom=False)
+    figure.subplots_adjust(left=0.22, right=0.98, bottom=0.06, top=0.98)
+    upper = directory / "clf_all_observations.pdf"
+    figure.savefig(upper)
+    plt.close(figure)
+
+    figure, axis = plt.subplots(figsize=(width, 2.15))
+    for position, values in zip(positions, series):
+        median = statistics.median(values)
+        span = max(len(values) - 1, 1)
+        xs = [position + (index - (len(values) - 1) / 2.0) / span * 0.36 for index in range(len(values))]
+        axis.scatter(xs, values, s=6, c="black", alpha=0.7, linewidths=0, zorder=2)
+        axis.plot([position - 0.22, position + 0.22], [median, median], color="C1", linewidth=1.4, zorder=3)
+    axis.set_ylim(*zoom)
+    axis.set_xlim(-0.7, x_right)
+    axis.set_ylabel("CLF", fontsize=8)
+    _style(axis)
+    axis.set_xticks(positions)
+    axis.set_xticklabels(list(labels), fontsize=6)
+    for center, label in centers:
+        axis.text(
+            center, -0.16, label.replace(" ", "\n"),
+            transform=axis.get_xaxis_transform(), ha="center", va="top", fontsize=6, clip_on=False,
+        )
+    figure.subplots_adjust(left=0.22, right=0.98, bottom=0.24, top=0.98)
+    lower = directory / "clf_low_range.pdf"
+    figure.savefig(lower)
+    plt.close(figure)
+    return [upper, lower]
+
+
 def _fmt(value: float) -> str:
     return format(value, ".8g")
 
@@ -680,10 +746,23 @@ def write_outputs(directory: Path, tables: Mapping[str, object]) -> None:
         writer.writerows(records)
 
 
-def main() -> int:
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
     root = Path(__file__).resolve().parents[3]
     tables = load_tables(root)
     validate(tables)
+    if arguments[:1] == ["--clf-panels"]:
+        if len(arguments) != 2:
+            raise SystemExit("usage: plot_exp2_comparison.py --clf-panels DIR")
+        labels, series, centers = clf_groups({
+            "shared_consumer": tables["shared_consumer"],
+            "distinct_consumer": tables["distinct_consumer"],
+        })
+        for path in draw_clf_panels(Path(arguments[1]), labels, series, centers):
+            print(f"wrote {path}")
+        return 0
+    if arguments:
+        raise SystemExit("usage: plot_exp2_comparison.py [--clf-panels DIR]")
     write_outputs(root / "results" / "extended" / "exp2" / "comparison", tables)
     return 0
 

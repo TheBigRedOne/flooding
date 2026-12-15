@@ -60,6 +60,33 @@ PAPER_FIGURES = {
     "verification-timeout": RESULTS / "exp1_verification_timeout_sensitivity.pdf",
 }
 
+# Individual paper panels. The combined PDFs above remain diagnostic outputs.
+PAPER_PANEL_FILES = {
+    "sync-delay": (
+        "exp1_sync_delay_lsa_lead.pdf",
+        "exp1_sync_delay_service_path_fib.pdf",
+        "exp1_sync_delay_network_fib.pdf",
+    ),
+    "verification-timeout": (
+        "exp1_verification_timeout_topology_update.pdf",
+        "exp1_verification_timeout_service_path_fib.pdf",
+        "exp1_verification_timeout_network_fib.pdf",
+    ),
+}
+
+PAPER_PANEL_YLABELS = {
+    "sync-delay": (
+        "LSA lead (ms)",
+        "Service-path\nFIB (ms)",
+        "Network-wide\nFIB (ms)",
+    ),
+    "verification-timeout": (
+        "Topology update\nlatency (ms)",
+        "Service-path FIB\nconvergence (ms)",
+        "Network-wide FIB\nconvergence (ms)",
+    ),
+}
+
 PAPER_XLABEL = {
     "sync-delay": "Sync publication delay (s)",
     "verification-timeout": "Verification timeout (ms)",
@@ -620,6 +647,60 @@ def plot_production_figure(path: Path, study: str, rows: Sequence[Mapping[str, o
     plt.close(figure)
 
 
+def plot_paper_panels(output_dir: Path, study: str, rows: Sequence[Mapping[str, object]]) -> List[Path]:
+    """Write one PDF per paper panel from an existing sensitivity table.
+
+    This does not recompute medians or ranges. It uses pooled_event_summary
+    on the supplied rows, which is the same summary drawn by the combined figure.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    if study not in PAPER_PANEL_FILES:
+        raise SystemExit(f"no paper panels for study {study}")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    log_x = study == "verification-timeout"
+    written: List[Path] = []
+    for index, ((field, _title), filename) in enumerate(
+        zip(PAPER_PANELS[study], PAPER_PANEL_FILES[study])
+    ):
+        figure, axis = plt.subplots(figsize=(2.23, 1.33))
+        _draw_parameter_panel(
+            axis, rows, STUDIES[study], field, "", PAPER_XLABEL[study], log_x,
+        )
+        axis.set_title("")
+        axis.set_ylabel(PAPER_PANEL_YLABELS[study][index], fontsize=7)
+        axis.set_xlabel(PAPER_XLABEL[study], fontsize=6.5)
+        axis.tick_params(labelsize=7)
+        axis.xaxis.labelpad = 1
+        axis.yaxis.labelpad = 1
+        low, high = axis.get_ylim()
+        axis.set_ylim(low, high + (high - low) * 0.08)
+        figure.subplots_adjust(left=0.38, right=0.98, bottom=0.32, top=0.96)
+        path = output_dir / filename
+        figure.savefig(path)
+        plt.close(figure)
+        written.append(path)
+    return written
+
+
+def plot_panels_from_csv(output_dir: Path) -> List[Path]:
+    """Read the official sensitivity CSVs and write the six paper-panel PDFs."""
+    sources = {
+        "sync-delay": RESULTS / "sync-delay" / "sensitivity_events.csv",
+        "verification-timeout": RESULTS / "verification-timeout" / "sensitivity_events.csv",
+    }
+    missing = [path for path in sources.values() if not path.is_file()]
+    if missing:
+        detail = "\n".join(f"required sensitivity CSV missing: {path}" for path in missing)
+        raise SystemExit(detail)
+    written: List[Path] = []
+    for study, path in sources.items():
+        written.extend(plot_paper_panels(output_dir, study, _read_csv(path)))
+    return written
+
+
 def analyze(study: str) -> None:
     cells = STUDIES[study]
     rows: List[Dict[str, object]] = []
@@ -637,7 +718,16 @@ def analyze(study: str) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    study = (argv[0] if argv else sys.argv[1]) if (argv or len(sys.argv) > 1) else ""
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == "plot-panels":
+        if len(arguments) != 2:
+            raise SystemExit(
+                "usage: run_sensitivity_analysis.py plot-panels OUTPUT_DIR"
+            )
+        for path in plot_panels_from_csv(Path(arguments[1])):
+            print(f"wrote {path}")
+        return 0
+    study = arguments[0] if arguments else ""
     if study == "cross-check":
         print("\n".join(write_default_cross_check(ROOT)))
         return 0

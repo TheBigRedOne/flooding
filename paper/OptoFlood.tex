@@ -85,17 +85,17 @@ Named Data Networking, Producer Mobility, Controlled Flooding, TFIB, NLSR
 Named Data Networking (NDN) is an alternative network architecture that organises communication around named data items rather than endpoint addresses \cite{jacobson:2009:named-content, zhang:2014:ndn}. Consumers express interest in receiving named data objects, and the network forwards those interests to either the data producer or an in-network cache that can satisfy the request,  without requiring the consumer to identify a particular source host. This model is attractive for content-distribution applications, including those in which data is generated continuously by mobile endpoints. Examples include live video streaming and real-time conferencing, where a producer may change its network attachment while continuing to serve ongoing streams.
 
 % Paragraph 2: Specific problem.
-NDN accommodates producer movement, but service recovery depends on how quickly the routing algorithm converges. After a producer changes its attachment point, newly issued Interest packets may continue to follow stale forwarding state towards the previous attachment until routing information is updated. Data packets sent after a producer changes its attachment point, but in response to Interest packets received prior to the change, may not be forwarded because they do not reach a forwarder with reverse-path forwarding state established by the pending Interest packets. These forwarding failures can interrupt packet delivery and leave Interest packets unsatisfied. Under native NDN routing, service disruption after a hand-off can extend to tens (\S\ref{sec:problem}).
+NDN accommodates producer movement, but service recovery depends on how quickly the routing algorithm converges. After a producer changes its attachment point, newly issued Interest packets may continue to follow stale forwarding state towards the previous attachment until routing information is updated. Data packets sent after a producer changes its attachment point, but in response to Interest packets received prior to the change, may not be forwarded because they do not reach a forwarder with reverse-path forwarding state established by the pending Interest packets. These forwarding failures can interrupt packet delivery and leave Interest packets unsatisfied. Under native NDN routing, service disruption after a hand-off can extend to tens of seconds (\S\ref{sec:problem}).
 
 % Paragraph 3: Contributions.
 In this paper, we introduce OptoFlood, a new approach for NDN producer mobility and accelerating convergence of Named-Data Link State Routing (NLSR) \cite{hoque:2013:nlsr}, comprising three complementary mechanisms: \emph{Immediate Service Recovery}, which restores packet delivery and provides temporary forwarding during routing convergence (\S\ref{sec:design:isr}); \emph{Service-Prioritised Routing Convergence} (SPRC), which uses observations from recovery traffic to accelerate routing convergence in relevant parts of the network (\S\ref{sec:design:sprc}); and \emph{Event-Driven Routing Convergence} (EDRC), which reduces avoidable waiting in NLSR after mobility-related topology changes (\S\ref{sec:design:edrc}).
 
 % Paragraph 4: Comparison to related work.
-Previous work on NDN producer mobility primarily restores reachability by establishing mobility-specific forwarding state. KITE \cite{zhang:2018:kite} creates rendezvous-based hop-by-hop traces and retransmits pending Interest packets when new forwarding information becomes available, while MAP-Me \cite{auge:2018:map-me} propagates hop-by-hop forwarding updates and uses local discovery to redirect Interest packets towards the producer's new attachment. OptoFlood takes a different approach to immediate recovery: Data packets sent in response to Interest packets received before movement are used to restore the outstanding exchange and to establish temporary producer-facing forwarding for subsequent Interest packets. OptoFlood then uses information obtained during recovery to prioritise NLSR routing convergence, while separate event-driven mechanisms reduce avoidable waiting in NLSR operations. 
+Previous work on NDN producer mobility primarily restores reachability by establishing mobility-specific forwarding state. KITE \cite{zhang:2018:kite} creates rendezvous-based hop-by-hop traces and retransmits pending Interest packets when new forwarding information becomes available, while MAP-Me \cite{auge:2018:map-me} propagates hop-by-hop forwarding updates and uses local discovery to redirect Interest packets towards the producer's new attachment. OptoFlood takes a different approach to immediate recovery: Data packets sent in response to Interest packets received before movement are used to restore the outstanding exchange and to establish temporary producer-facing forwarding for subsequent Interest packets. OptoFlood then uses information obtained during recovery to prioritise NLSR routing convergence, while separate event-driven mechanisms reduce avoidable waiting in NLSR operations.
 %\todo{Update this paragraph after the KITE and MAP-Me reproduction experiments are complete.}
 
 Under the default NLSR configuration, denoted as G0, native NDN routing has a median Service Recovery Time of approximately 52s and a median Content Loss Fraction of approximately 0.40 in our test environment (\S\ref{sec:problem}). Median FIB convergence is approximately 51s both on the service path and across the wider routing domain. With OptoFlood, the median Service Recovery Time is 58ms and the median Content Loss Fraction is 0.00057. Median service-path FIB convergence is 255ms, and median network-wide FIB convergence is 1.46s. Immediate service recovery therefore restores the request path while ordinary routing convergence continues, and content delivery over the mobility event is largely retained. The associated median Recovery Flooding Volume is approximately 4.7kB per hand-off. The NLSR control rate is approximately 1.13kB/s, compared with 1.20kB/s under G0.
-OptoFlood can therefore be seen to sigificantly reduce recovery times after a producer mobility event.
+OptoFlood can therefore be seen to significantly reduce recovery times after a producer mobility event.
 
 % Paragraph 5: Roadmap.
 We structure the remainder of this paper as follows. Section II describes NDN forwarding and routing and characterises the producer-mobility problem, including baseline routing-convergence behaviour. Section III presents the OptoFlood design and its three complementary mechanisms for service recovery and routing convergence. Section IV describes the experimental methodology and evaluation of OptoFlood. Section V discusses related work. Finally, Section VI concludes.
@@ -400,8 +400,20 @@ Increasing the publication delay extends the interval during which service-path 
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.8\textwidth]{results/extended/exp1/exp1_sync_delay_sensitivity.pdf}
-    \caption{Sensitivity to SPRC Sync-publication delay \todo{These need to be subfigures}}
+    \makebox[0.8\textwidth][c]{%
+        \subfloat[Service-Path LSA lead.\label{fig:ext_sync_delay_lsa}]{%
+            \includegraphics[width=0.25\textwidth]{results/extended/exp1/exp1_sync_delay_lsa_lead.pdf}%
+        }%
+        \hspace{0.025\textwidth}%
+        \subfloat[Service-path FIB.\label{fig:ext_sync_delay_service_fib}]{%
+            \includegraphics[width=0.25\textwidth]{results/extended/exp1/exp1_sync_delay_service_path_fib.pdf}%
+        }%
+        \hspace{0.025\textwidth}%
+        \subfloat[Network-wide FIB.\label{fig:ext_sync_delay_network_fib}]{%
+            \includegraphics[width=0.25\textwidth]{results/extended/exp1/exp1_sync_delay_network_fib.pdf}%
+        }%
+    }
+    \caption{Sensitivity to SPRC Sync-publication delay. Vertical bars show the observed numeric range and circles show the pooled median.}
     \label{fig:ext_sync_delay}
 \end{figure*}
 
@@ -414,8 +426,20 @@ The new attachment becomes REACHABLE within approximately 36--38ms across the te
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.8\textwidth]{results/extended/exp1/exp1_verification_timeout_sensitivity.pdf}
-    \caption{Sensitivity to EDRC verification timeout \todo{These need to be subfigures}}
+    \makebox[0.8\textwidth][c]{%
+        \subfloat[Topology-update latency.\label{fig:ext_verification_timeout_topology}]{%
+            \includegraphics[width=0.25\textwidth]{results/extended/exp1/exp1_verification_timeout_topology_update.pdf}%
+        }%
+        \hspace{0.025\textwidth}%
+        \subfloat[Service-path FIB.\label{fig:ext_verification_timeout_service_fib}]{%
+            \includegraphics[width=0.25\textwidth]{results/extended/exp1/exp1_verification_timeout_service_path_fib.pdf}%
+        }%
+        \hspace{0.025\textwidth}%
+        \subfloat[Network-wide FIB.\label{fig:ext_verification_timeout_network_fib}]{%
+            \includegraphics[width=0.25\textwidth]{results/extended/exp1/exp1_verification_timeout_network_fib.pdf}%
+        }%
+    }
+    \caption{Sensitivity to EDRC verification timeout. Vertical bars show the observed numeric range and circles show the pooled median.}
     \label{fig:ext_verification_timeout}
 \end{figure*}
 
@@ -435,11 +459,11 @@ Figure~\ref{fig:ext_consumers} shows network-wide Recovery Flooding Volume per h
     \centering
     \makebox[\columnwidth][c]{%
         \subfloat[Recovery flooding volume.\label{fig:ext_consumers}]{%
-            \includegraphics[width=0.43\columnwidth]{results/extended/exp2/comparison/rfv_shared_vs_distinct.pdf}%
+            \includegraphics[width=0.45\columnwidth]{results/extended/exp2/comparison/rfv_shared_vs_distinct.pdf}%
         }%
         \hspace{0.03\columnwidth}%
         \subfloat[Service recovery time.\label{fig:ext_consumers_srt}]{%
-            \includegraphics[width=0.43\columnwidth]{results/extended/exp2/comparison/srt_shared_vs_distinct.pdf}%
+            \includegraphics[width=0.45\columnwidth]{results/extended/exp2/comparison/srt_shared_vs_distinct.pdf}%
         }%
     }
     \caption{Network-wide recovery flooding volume per hand-off and network-level service recovery time. Boxes show the event-level distribution; run medians are not marked. Labels 1, 2S, 2D, 4S and 4D denote \(N=1\), \(N=2\) Shared, \(N=2\) Distinct, \(N=4\) Shared and \(N=4\) Distinct.}
@@ -453,7 +477,12 @@ Figure~\ref{fig:ext_consumers_clf} shows per-consumer CLF, including the full ob
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\columnwidth]{results/extended/exp2/comparison/clf_shared_vs_distinct.pdf}
+    \subfloat[All observations.\label{fig:ext_consumers_clf_all}]{%
+        \includegraphics[width=0.8\columnwidth]{results/extended/exp2/comparison/clf_all_observations.pdf}%
+    }\\
+    \subfloat[Low-range view.\label{fig:ext_consumers_clf_low}]{%
+        \includegraphics[width=0.8\columnwidth]{results/extended/exp2/comparison/clf_low_range.pdf}%
+    }
     \caption{Per-consumer Content Loss Fraction. (a)~Box plots of all observations; points beyond the whiskers are outliers. (b)~Low-range view. Each dot in (b) represents one consumer's Content Loss Fraction during one hand-off.}
     \label{fig:ext_consumers_clf}
 \end{figure}
@@ -488,7 +517,15 @@ Figure~\ref{fig:ext_producers_overhead} reports network-wide recovery flooding a
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.80\columnwidth]{results/extended/exp3/paper-figures/prefix_rfv_by_population.pdf}
+    \makebox[0.91\columnwidth][c]{%
+        \subfloat[Prefix recovery volume.\label{fig:ext_producers_rfv_bytes}]{%
+            \includegraphics[width=0.44\columnwidth]{results/extended/exp3/paper-figures/prefix_rfv_bytes_by_population.pdf}%
+        }%
+        \hspace{0.03\columnwidth}%
+        \subfloat[Transmissions.\label{fig:ext_producers_rfv_packets}]{%
+            \includegraphics[width=0.44\columnwidth]{results/extended/exp3/paper-figures/prefix_rfv_packets_by_population.pdf}%
+        }%
+    }
     \caption{Per-handoff prefix recovery flooding. (a)~Prefix recovery volume. (b)~Sender-egress recovery transmissions.}
     \label{fig:ext_producers_rfv}
 \end{figure}
@@ -504,7 +541,7 @@ Figure~\ref{fig:ext_producers_overhead} reports network-wide recovery flooding a
             \includegraphics[width=0.43\columnwidth]{results/extended/exp3/analysis/figures/nlsr_control_rate_by_population.pdf}%
         }%
     }
-    \caption{Run-level network overhead across producer populations \todo{align figure height}}
+    \caption{Run-level network overhead across producer populations}
     \label{fig:ext_producers_overhead}
 \end{figure}
 

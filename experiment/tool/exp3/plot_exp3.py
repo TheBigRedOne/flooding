@@ -287,7 +287,10 @@ def _draw_run_population(comparison: Sequence[Mapping[str, str]], value_key: str
         axis.yaxis.get_offset_text().set_visible(False)
         figure.subplots_adjust(left=0.27, right=0.97, bottom=0.16, top=0.96)
     else:
-        figure.subplots_adjust(left=0.30, right=0.97, bottom=0.16, top=0.86)
+        if filename == "nlsr_control_rate_by_population.pdf":
+            from matplotlib.ticker import FixedLocator
+            axis.yaxis.set_major_locator(FixedLocator((0, 2000, 4000, 6000)))
+        figure.subplots_adjust(left=0.30, right=0.97, bottom=0.16, top=0.96)
     path = figure_dir / filename
     _save(figure, path, tight=False)
     return path
@@ -609,8 +612,8 @@ def draw_srt_by_producer(handoffs: Sequence[Mapping[str, str]], figure_dir: Path
     return path
 
 
-def draw_prefix_rfv_by_population(handoffs: Sequence[Mapping[str, str]], figure_dir: Path) -> Path:
-    """Prefix RFV by producer population.
+def draw_prefix_rfv_by_population(handoffs: Sequence[Mapping[str, str]], figure_dir: Path) -> List[Path]:
+    """Prefix RFV by producer population, as two independently sized panels.
 
     Each box pools that population's producer hand-offs.
     """
@@ -623,12 +626,12 @@ def draw_prefix_rfv_by_population(handoffs: Sequence[Mapping[str, str]], figure_
         counts[row["population"]] += 1
     if len(handoffs) != 280 or counts != expected:
         raise PlotDataError(f"prefix RFV figure requires 280 hand-offs {expected}; got {len(handoffs)} {counts}")
-    figure, axes = plt.subplots(1, 2, figsize=(252 / 72.27, 1.95))
     panels = (
-        (axes[0], "prefix_rfv_bytes", "Bytes", "(a)"),
-        (axes[1], "prefix_rfv_packets", "Transmissions", "(b)"),
+        ("prefix_rfv_bytes", "Bytes", "prefix_rfv_bytes_by_population.pdf"),
+        ("prefix_rfv_packets", "Transmissions", "prefix_rfv_packets_by_population.pdf"),
     )
-    for axis, value_key, ylabel, panel in panels:
+    written: List[Path] = []
+    for value_key, ylabel, filename in panels:
         series: List[List[float]] = []
         for population in POPULATIONS:
             values: List[float] = []
@@ -654,31 +657,30 @@ def draw_prefix_rfv_by_population(handoffs: Sequence[Mapping[str, str]], figure_
                         f"{population} {run_id} has {run_count} {value_key} values; expected {per_run[population]}"
                     )
             series.append(values)
+        figure, axis = plt.subplots(figsize=(252 / 72.27 * 0.48, 1.82))
         axis.boxplot(
             series, positions=list(range(len(POPULATIONS))), widths=0.55, whis=1.5,
             showfliers=True, showmeans=False,
         )
         axis.set_ylabel(ylabel, fontsize=7)
-        axis.set_title(panel, loc="left", fontsize=8, pad=1)
         axis.tick_params(labelsize=6.5)
         axis.grid(True, axis="y", linestyle="--", alpha=0.6)
         axis.set_axisbelow(True)
         axis.set_xticks(list(range(len(POPULATIONS))))
         axis.set_xticklabels(("P=1", "P=2", "P=4"))
-    path = figure_dir / "prefix_rfv_by_population.pdf"
-    figure.subplots_adjust(left=0.16, right=0.99, bottom=0.16, top=0.88, wspace=0.48)
-    _save(figure, path, tight=False)
-    return path
+        figure.subplots_adjust(left=0.42, right=0.97, bottom=0.16, top=0.96)
+        path = figure_dir / filename
+        _save(figure, path, tight=False)
+        written.append(path)
+    return written
 
 
 def draw_extended(analysis_root: Path, figure_dir: Path) -> List[Path]:
     """Write the two supplementary figures. Does not draw the formal figure set."""
     _refuse_extended_output(figure_dir)
     handoffs = load_extended_handoffs(analysis_root)
-    written = [
-        draw_srt_by_producer(handoffs, figure_dir),
-        draw_prefix_rfv_by_population(handoffs, figure_dir),
-    ]
+    written = [draw_srt_by_producer(handoffs, figure_dir)]
+    written.extend(draw_prefix_rfv_by_population(handoffs, figure_dir))
     return written
 
 
