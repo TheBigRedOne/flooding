@@ -43,35 +43,44 @@ include Makefile.exp3
 # Baseline profile directories (parents of r1..r5; rules live in Makefile.baseline).
 BASELINE_PROFILE_DIRS := $(addprefix results/baseline/,$(BASELINE_PROFILE_LIST))
 
-# Active paper figures. Baseline tuning is G0..G4: SRT, content loss fraction,
-# and NLSR control rate. The OptoFlood comparison adds recovery flooding volume.
-# Routing convergence figures are produced with the routing tables. Legacy
-# forwarding-cost-ratio PDFs stay on the lower-level analysis targets only.
+# Host-side paper figures. Baseline tuning is G0..G4: SRT, content loss
+# fraction, and NLSR control rate. Solution contributes recovery flooding
+# volume and NLSR control rate. Routing figures are produced with the routing
+# tables. Forwarding-cost-ratio PDFs stay on the analysis targets.
 GENERATED_FIGURES := $(BASELINE_PAPER_FIGURES) \
-                     $(SOLUTION_PAPER_FIGURES) \
+                     results/solution_recovery_flooding_volume.pdf \
+                     results/solution_nlsr_control_rate.pdf \
                      results/routing_topology_update_latency.pdf \
                      results/routing_service_path_fib_convergence.pdf \
                      results/routing_network_fib_convergence.pdf
 
-# Paper-facing figures produced by the Exp1 parameter-sensitivity analysis.
-EXP1_PAPER_FIGURES := results/extended/exp1/exp1_sync_delay_sensitivity.pdf \
-                      results/extended/exp1/exp1_verification_timeout_sensitivity.pdf
+# Sensitivity event tables and the Exp1 paper panels drawn from them.
+EXP1_PANEL_CSVS := results/extended/exp1/sync-delay/sensitivity_events.csv \
+                   results/extended/exp1/verification-timeout/sensitivity_events.csv
+EXP1_PAPER_FIGURES := results/extended/exp1/exp1_sync_delay_lsa_lead.pdf \
+                      results/extended/exp1/exp1_sync_delay_service_path_fib.pdf \
+                      results/extended/exp1/exp1_sync_delay_network_fib.pdf \
+                      results/extended/exp1/exp1_verification_timeout_topology_update.pdf \
+                      results/extended/exp1/exp1_verification_timeout_service_path_fib.pdf \
+                      results/extended/exp1/exp1_verification_timeout_network_fib.pdf
 
-# Shared-versus-Distinct comparison figures. The recipe reads the Exp2
-# analysis outputs and does not start a VM.
-EXP2_PAPER_FIGURES := results/extended/exp2/comparison/rfv_shared_vs_distinct.pdf \
-                      results/extended/exp2/comparison/srt_shared_vs_distinct.pdf \
-                      results/extended/exp2/comparison/clf_shared_vs_distinct.pdf
+# Shared-versus-Distinct comparison figures and CLF panels.
+EXP2_COMPARISON_FIGURES := results/extended/exp2/comparison/rfv_shared_vs_distinct.pdf \
+                           results/extended/exp2/comparison/srt_shared_vs_distinct.pdf
+EXP2_CLF_FIGURES := results/extended/exp2/comparison/clf_all_observations.pdf \
+                    results/extended/exp2/comparison/clf_low_range.pdf
+EXP2_PAPER_FIGURES := $(EXP2_COMPARISON_FIGURES) $(EXP2_CLF_FIGURES)
 
 # Exp3 manuscript figures. Formal population plots stay under analysis/figures.
-# The two supplementary plots use paper-figures/ so they do not enter the
-# protected analysis tree. Recipes are host-side Python only.
+# Supplementary plots use paper-figures/ so they do not enter the protected
+# analysis tree. Recipes are host-side Python only.
 EXP3_CAMPAIGN_DIR := results/extended/exp3/analysis/campaign
 EXP3_FORMAL_PAPER_FIGURES := results/extended/exp3/analysis/figures/clf_by_population.pdf \
                              results/extended/exp3/analysis/figures/network_rfv_by_population.pdf \
                              results/extended/exp3/analysis/figures/nlsr_control_rate_by_population.pdf
 EXP3_SUPPLEMENTARY_FIGURES := results/extended/exp3/paper-figures/srt_by_producer.pdf \
-                              results/extended/exp3/paper-figures/prefix_rfv_by_population.pdf
+                              results/extended/exp3/paper-figures/prefix_rfv_bytes_by_population.pdf \
+                              results/extended/exp3/paper-figures/prefix_rfv_packets_by_population.pdf
 EXP3_PAPER_FIGURES := $(EXP3_FORMAL_PAPER_FIGURES) $(EXP3_SUPPLEMENTARY_FIGURES)
 
 ALL_FIGURES := paper/figures/NDN_Packets_Processing_Flow.pdf \
@@ -83,8 +92,15 @@ ALL_FIGURES := paper/figures/NDN_Packets_Processing_Flow.pdf \
                $(EXP2_PAPER_FIGURES) \
                $(EXP3_PAPER_FIGURES)
 
-$(EXP2_PAPER_FIGURES) &: experiment/tool/exp2/plot_exp2_comparison.py $(EXP2_ANALYSIS_OUTPUTS)
+$(EXP1_PAPER_FIGURES) &: experiment/tool/exp1/run_sensitivity_analysis.py \
+                         $(EXP1_PANEL_CSVS)
+	python3 -m experiment.tool.exp1.run_sensitivity_analysis plot-panels results/extended/exp1
+
+$(EXP2_COMPARISON_FIGURES) &: experiment/tool/exp2/plot_exp2_comparison.py $(EXP2_ANALYSIS_OUTPUTS)
 	python3 -m experiment.tool.exp2.plot_exp2_comparison
+
+$(EXP2_CLF_FIGURES) &: experiment/tool/exp2/plot_exp2_comparison.py $(EXP2_ANALYSIS_OUTPUTS)
+	python3 -m experiment.tool.exp2.plot_exp2_comparison --clf-panels results/extended/exp2/comparison
 
 $(EXP3_FORMAL_PAPER_FIGURES) &: experiment/tool/exp3/plot_exp3.py \
                                 $(EXP3_CAMPAIGN_DIR)/campaign_status.txt \
@@ -228,13 +244,12 @@ endef
 
 # The sensitivity studies and the default cross-check are one invocation.
 # Cross-check reads the solution mobility table and the routing event table.
-EXP1_ANALYSIS_OUTPUTS := results/extended/exp1/sync-delay/sensitivity_events.csv \
+EXP1_ANALYSIS_OUTPUTS := $(EXP1_PANEL_CSVS) \
                          results/extended/exp1/sync-delay/sensitivity_summary.txt \
-                         results/extended/exp1/verification-timeout/sensitivity_events.csv \
                          results/extended/exp1/verification-timeout/sensitivity_summary.txt \
                          results/extended/exp1/default_cross_check.txt
 
-$(EXP1_ANALYSIS_OUTPUTS) $(EXP1_PAPER_FIGURES) &: \
+$(EXP1_ANALYSIS_OUTPUTS) &: \
                          experiment/tool/exp1/run_sensitivity_analysis.py \
                          experiment/tool/analysis/mobility_event_metrics.py \
                          experiment/tool/analysis/routing_convergence_metrics.py \
@@ -247,9 +262,9 @@ $(EXP1_ANALYSIS_OUTPUTS) $(EXP1_PAPER_FIGURES) &: \
                          results/routing/routing_events.csv
 	$(EXP1_ANALYSIS_CMD)
 
-# Analysis products. Baseline, Solution, routing, and Exp1 tables share their
-# generating commands with the corresponding paper figures, so those grouped
-# rules run once. Exp2 and Exp3 tables are separate from their plot recipes.
+# Analysis products. Baseline, Solution, and routing tables share a recipe
+# with the figures that recipe writes, so each grouped rule runs once.
+# Exp1, Exp2, and Exp3 tables are separate from their plot recipes.
 ANALYSE_OUTPUTS := $(BASELINE_ANALYSIS_OUTPUTS) \
                    $(SOLUTION_ANALYSIS_OUTPUTS) \
                    $(ROUTING_ANALYSIS_OUTPUTS) \
@@ -263,7 +278,7 @@ analyse: $(ANALYSE_OUTPUTS)
 # under paper/figures/ stay on the paper rule only.
 plot: $(GENERATED_FIGURES) $(EXP1_PAPER_FIGURES) $(EXP2_PAPER_FIGURES) $(EXP3_PAPER_FIGURES)
 
-# Build the paper PDF (follow dependencies; do not hand-check and exit)
+# Build the paper PDF from its file prerequisites.
 paper: paper/OptoFlood.pdf
 
 # Ensure results directories exist

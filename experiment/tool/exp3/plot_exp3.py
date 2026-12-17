@@ -448,7 +448,6 @@ def draw_pilot(analysis_root: Path, figure_dir: Path) -> List[Path]:
 
 
 EVENT_KEY = ("population", "run_id", "producer", "handoff_index")
-EXTENDED_FIGURES = ("srt_by_producer.pdf", "prefix_rfv_by_population.pdf")
 
 
 def _access_aggregation() -> Dict[str, str]:
@@ -676,7 +675,7 @@ def draw_prefix_rfv_by_population(handoffs: Sequence[Mapping[str, str]], figure_
 
 
 def draw_extended(analysis_root: Path, figure_dir: Path) -> List[Path]:
-    """Write the two supplementary figures. Does not draw the formal figure set."""
+    """Write the supplementary SRT figure and the two prefix-RFV panels. Does not draw the formal figure set."""
     _refuse_extended_output(figure_dir)
     handoffs = load_extended_handoffs(analysis_root)
     written = [draw_srt_by_producer(handoffs, figure_dir)]
