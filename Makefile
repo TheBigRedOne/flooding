@@ -87,6 +87,7 @@ ALL_FIGURES := paper/figures/NDN_Packets_Processing_Flow.pdf \
                paper/figures/NDN_Producer_Mobility_Problem.pdf \
                paper/figures/NDN_Producer_Mobility_Problem_Solution.pdf \
                paper/figures/Topology.pdf \
+               paper/figures/Topology2.pdf \
                $(GENERATED_FIGURES) \
                $(EXP1_PAPER_FIGURES) \
                $(EXP2_PAPER_FIGURES) \
