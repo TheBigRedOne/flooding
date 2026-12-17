@@ -64,6 +64,16 @@ EXP1_PAPER_FIGURES := results/extended/exp1/exp1_sync_delay_lsa_lead.pdf \
                       results/extended/exp1/exp1_verification_timeout_service_path_fib.pdf \
                       results/extended/exp1/exp1_verification_timeout_network_fib.pdf
 
+# Combined sensitivity figures and per-field plots.
+EXP1_DIAGNOSTIC_FIGURES := results/extended/exp1/sync-delay/service_path_lsa_lead_ms.pdf \
+                           results/extended/exp1/sync-delay/service_path_fib_convergence_ms.pdf \
+                           results/extended/exp1/sync-delay/network_fib_convergence_ms.pdf \
+                           results/extended/exp1/exp1_sync_delay_sensitivity.pdf \
+                           results/extended/exp1/verification-timeout/topology_update_latency_ms.pdf \
+                           results/extended/exp1/verification-timeout/service_path_fib_convergence_ms.pdf \
+                           results/extended/exp1/verification-timeout/network_fib_convergence_ms.pdf \
+                           results/extended/exp1/exp1_verification_timeout_sensitivity.pdf
+
 # Shared-versus-Distinct comparison figures and CLF panels.
 EXP2_COMPARISON_FIGURES := results/extended/exp2/comparison/rfv_shared_vs_distinct.pdf \
                            results/extended/exp2/comparison/srt_shared_vs_distinct.pdf
@@ -93,9 +103,13 @@ ALL_FIGURES := paper/figures/NDN_Packets_Processing_Flow.pdf \
                $(EXP2_PAPER_FIGURES) \
                $(EXP3_PAPER_FIGURES)
 
-$(EXP1_PAPER_FIGURES) &: experiment/tool/exp1/run_sensitivity_analysis.py \
+$(EXP1_PAPER_FIGURES) &: experiment/tool/exp1/plot_exp1.py \
                          $(EXP1_PANEL_CSVS)
-	python3 -m experiment.tool.exp1.run_sensitivity_analysis plot-panels results/extended/exp1
+	python3 -m experiment.tool.exp1.plot_exp1 results/extended/exp1
+
+$(EXP1_DIAGNOSTIC_FIGURES) &: experiment/tool/exp1/plot_exp1.py \
+                              $(EXP1_PANEL_CSVS)
+	python3 -m experiment.tool.exp1.plot_exp1 --diagnostics
 
 $(EXP2_COMPARISON_FIGURES) &: experiment/tool/exp2/plot_exp2_comparison.py $(EXP2_ANALYSIS_OUTPUTS)
 	python3 -m experiment.tool.exp2.plot_exp2_comparison
@@ -121,6 +135,7 @@ $(EXP3_SUPPLEMENTARY_FIGURES) &: experiment/tool/exp3/plot_exp3.py \
 PLOT_TOOL_SRCS := experiment/tool/common/exp.py \
                   experiment/tool/common/handoff_schedule.py \
                   experiment/tool/exp1/run_sensitivity_analysis.py \
+                  experiment/tool/exp1/plot_exp1.py \
                   experiment/tool/exp2/exp2_shared_driver.py \
                   experiment/tool/exp2/exp2_shared_config.py \
                   experiment/tool/exp2/exp2_shared_metrics.py \
@@ -244,6 +259,7 @@ python3 -m experiment.tool.exp1.run_sensitivity_analysis cross-check
 endef
 
 # The sensitivity studies and the default cross-check are one invocation.
+# They write the event tables, summaries, and cross-check. Figures are separate.
 # Cross-check reads the solution mobility table and the routing event table.
 EXP1_ANALYSIS_OUTPUTS := $(EXP1_PANEL_CSVS) \
                          results/extended/exp1/sync-delay/sensitivity_summary.txt \
@@ -275,9 +291,8 @@ ANALYSE_OUTPUTS := $(BASELINE_ANALYSIS_OUTPUTS) \
 
 analyse: $(ANALYSE_OUTPUTS)
 
-# Experiment-derived figures named by paper/OptoFlood.tex. Static diagrams
-# under paper/figures/ stay on the paper rule only.
-plot: $(GENERATED_FIGURES) $(EXP1_PAPER_FIGURES) $(EXP2_PAPER_FIGURES) $(EXP3_PAPER_FIGURES)
+# Experiment-derived figures.
+plot: $(GENERATED_FIGURES) $(EXP1_PAPER_FIGURES) $(EXP1_DIAGNOSTIC_FIGURES) $(EXP2_PAPER_FIGURES) $(EXP3_PAPER_FIGURES)
 
 # Build the paper PDF from its file prerequisites.
 paper: paper/OptoFlood.pdf
