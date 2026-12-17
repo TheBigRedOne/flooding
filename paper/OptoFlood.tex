@@ -452,12 +452,12 @@ Across both parameter sweeps, median SRT remains approximately 57--61ms despite 
 
 One mobile producer serves \(N=1\), \(N=2\), or \(N=4\) consumers using the endpoint placements shown in Figure~\ref{fig:extended_topology}. The five configurations are an \(N=1\) OptoFlood reference from the main solution measurements, plus Shared and Distinct demand at \(N=2\) and \(N=4\). Shared consumers all request \texttt{/LiveStream/v0}. Distinct consumers request \texttt{/LiveStream/v0} through \texttt{/LiveStream/v3}, according to \(N\). Every configuration keeps one mobile producer, one advertised \texttt{/LiveStream} prefix, the shared \texttt{/LiveStream/\_guard} namespace, the main OptoFlood mechanisms, a 20ms request interval, one segment per frame, and the same eight hand-off attachment sequence. C1--C4 attach at acc1, acc4, acc3, and acc6. At a fixed \(N\), Shared and Distinct use the same placements. From \(N=1\) to \(N=4\), the physical NLSR population grows from 11 to 12 to 14 nodes.
 
-\begin{figure*}[t]
+\begin{figure}[t]
     \centering
-    \includegraphics[width=0.95\textwidth]{Topology2.pdf}
+    \includegraphics[width=\columnwidth]{Topology2.pdf}
     \caption{Extended evaluation topology and producer mobility. The diagram shows the initial positions of four producers and four fixed consumers; the table lists each producer's eight hand-offs.}
     \label{fig:extended_topology}
-\end{figure*}
+\end{figure}
 
 Each configuration has five independent runs of eight hand-offs, hence 40 network-level observations. The \(N=2\) and \(N=4\) runs draw their own intervals from \(90+U(0,60)\)s.
 
